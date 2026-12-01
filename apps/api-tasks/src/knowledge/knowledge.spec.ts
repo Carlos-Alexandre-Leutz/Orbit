@@ -1,7 +1,7 @@
 import 'reflect-metadata';
 import { Role } from '@prisma/client';
 import { createKnowledgeTools } from '../tools/knowledge-tools';
-import { Tool, ToolContext, ToolInputError } from '../tools/tool';
+import { ToolContext, ToolInputError } from '../tools/tool';
 import {
   chunkHash,
   faqChunks,
@@ -29,7 +29,7 @@ describe('the hashing embedding', () => {
     const [a, b] = await hashing.embed(['Ceramic mug', 'Ceramic mug']);
     expect(a).toHaveLength(EMBEDDING_DIMENSIONS);
     expect(a).toEqual(b);
-    expect(cosine(a!, a!)).toBeCloseTo(1, 6);
+    expect(cosine(a, a)).toBeCloseTo(1, 6);
   });
 
   it('puts text that shares words closer than text that does not', async () => {
@@ -38,9 +38,7 @@ describe('the hashing embedding', () => {
       'Is the ceramic mug dishwasher safe?',
       'Stainless steel kettle for tea',
     ]);
-    expect(cosine(mug!, mugQuestion!)).toBeGreaterThan(
-      cosine(mug!, kettle!) + 0.2,
-    );
+    expect(cosine(mug, mugQuestion)).toBeGreaterThan(cosine(mug, kettle) + 0.2);
   });
 
   it('ignores accents, case and the plural', () => {
@@ -69,13 +67,11 @@ describe('the hashing embedding', () => {
 describe('the Gemini embedding adapter', () => {
   it('asks for the size of the column and scales the answer to unit length', async () => {
     const values = Array.from({ length: EMBEDDING_DIMENSIONS }, () => 2);
-    const http = jest
-      .fn()
-      .mockResolvedValue(
-        new Response(JSON.stringify({ embeddings: [{ values }] }), {
-          status: 200,
-        }),
-      );
+    const http = jest.fn().mockResolvedValue(
+      new Response(JSON.stringify({ embeddings: [{ values }] }), {
+        status: 200,
+      }),
+    );
     const provider = new GeminiEmbeddingProvider(
       'key',
       'gemini-embedding-001',
@@ -84,10 +80,10 @@ describe('the Gemini embedding adapter', () => {
     const [vector] = await provider.embed(['hello']);
     const [url, init] = http.mock.calls[0] as [string, RequestInit];
     expect(url).toContain('gemini-embedding-001:batchEmbedContents');
-    expect(JSON.parse(String(init.body)).requests[0].outputDimensionality).toBe(
-      EMBEDDING_DIMENSIONS,
-    );
-    expect(cosine(vector!, vector!)).toBeCloseTo(1, 6);
+    expect(
+      JSON.parse(init.body as string).requests[0].outputDimensionality,
+    ).toBe(EMBEDDING_DIMENSIONS);
+    expect(cosine(vector, vector)).toBeCloseTo(1, 6);
     expect(provider.id).toBe('gemini-embedding-001-256');
   });
 
@@ -113,7 +109,7 @@ describe('the Gemini embedding adapter', () => {
 
 describe('chunks', () => {
   it('turns a product into text with its price, stock and category', () => {
-    const chunk = productChunk('s1', EVAL_PRODUCTS[0]!);
+    const chunk = productChunk('s1', EVAL_PRODUCTS[0]);
     expect(chunk).toMatchObject({
       scope: 's1',
       source: 'product',
@@ -123,7 +119,7 @@ describe('chunks', () => {
     expect(chunk.content).toContain('$45.00');
     expect(chunk.content).toContain('In stock (12)');
     expect(chunk.content).toContain('Category: Kitchen');
-    expect(productChunk('s1', { ...EVAL_PRODUCTS[2]! }).content).toContain(
+    expect(productChunk('s1', { ...EVAL_PRODUCTS[2] }).content).toContain(
       'Out of stock',
     );
   });
@@ -213,13 +209,13 @@ describe('KnowledgeService', () => {
       'Is the ceramic mug dishwasher safe?',
       3,
     );
-    expect(best!.citation).toEqual({
+    expect(best.citation).toEqual({
       source: 'product',
       ref: 'p-mug',
       title: 'Ceramic Mug',
     });
-    expect(best!.text).toContain('Dishwasher safe');
-    expect(best!.score).toBeGreaterThan(0.3);
+    expect(best.text).toContain('Dishwasher safe');
+    expect(best.score).toBeGreaterThan(0.3);
   });
 
   it('does not embed again what did not change, and embeds only what did', async () => {
@@ -284,7 +280,7 @@ describe('KnowledgeService', () => {
         content: 'ceramic mug dishwasher safe',
         contentHash: 'x',
       },
-      (await hashing.embed(['ceramic mug dishwasher safe']))[0]!,
+      (await hashing.embed(['ceramic mug dishwasher safe']))[0],
       hashing.id,
     );
     await repository.upsert(
@@ -296,7 +292,7 @@ describe('KnowledgeService', () => {
         content: 'ceramic mug dishwasher safe',
         contentHash: 'y',
       },
-      (await hashing.embed(['ceramic mug dishwasher safe']))[0]!,
+      (await hashing.embed(['ceramic mug dishwasher safe']))[0],
       'another-model',
     );
     const hits = await service.search(
@@ -332,7 +328,7 @@ describe('store.search_knowledge', () => {
       ]),
     };
     const stores = { ofSeller: jest.fn().mockResolvedValue({ id: 's9' }) };
-    const t = createKnowledgeTools({ knowledge, stores } as never)[0] as Tool;
+    const t = createKnowledgeTools({ knowledge, stores } as never)[0];
     return { t, knowledge, stores };
   }
 
