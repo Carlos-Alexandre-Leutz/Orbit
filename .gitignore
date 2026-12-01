@@ -29,3 +29,5 @@ __pycache__/
 .pytest_cache/
 .venv/
 .neon
+# Trained models (written by the ML service, never committed)
+services/ml/models/
