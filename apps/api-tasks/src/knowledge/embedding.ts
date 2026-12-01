@@ -69,9 +69,9 @@ export class HashingEmbeddingProvider extends EmbeddingProvider {
     for (const feature of features) {
       const digest = createHash('sha256').update(feature).digest();
       const bucket = digest.readUInt16BE(0) % EMBEDDING_DIMENSIONS;
-      const sign = digest[2]! % 2 === 0 ? 1 : -1;
+      const sign = digest[2] % 2 === 0 ? 1 : -1;
       // A pair of words counts a little less than a single word.
-      vector[bucket]! += sign * (feature.includes(' ') ? 0.7 : 1);
+      vector[bucket] += sign * (feature.includes(' ') ? 0.7 : 1);
     }
     return normalize(vector.map((v) => Math.sign(v) * Math.sqrt(Math.abs(v))));
   }
@@ -145,6 +145,6 @@ export function createEmbeddingProvider(
 
 export function cosine(a: number[], b: number[]): number {
   let sum = 0;
-  for (let i = 0; i < a.length; i++) sum += a[i]! * b[i]!;
+  for (let i = 0; i < a.length; i++) sum += a[i] * b[i];
   return sum;
 }

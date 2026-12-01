@@ -90,7 +90,7 @@ export class KnowledgeService {
         batch.map((c) => `${c.title}\n${c.content}`),
       );
       for (const [n, chunk] of batch.entries()) {
-        await this.repository.upsert(chunk, vectors[n]!, this.embeddings.id);
+        await this.repository.upsert(chunk, vectors[n], this.embeddings.id);
       }
     }
     // What was indexed for this store (not the shared FAQ) and is not wanted any more.
@@ -148,7 +148,7 @@ export class KnowledgeService {
     const hits = await this.repository.search(
       [storeId, PLATFORM_SCOPE],
       this.embeddings.id,
-      vector!,
+      vector,
       Math.min(Math.max(limit, 1), 8),
     );
     return hits.map(toPassage);

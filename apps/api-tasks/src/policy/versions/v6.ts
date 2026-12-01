@@ -15,13 +15,13 @@ export const POLICY_V6: unknown = {
     ...v5.roles,
     CUSTOMER: {
       tools: {
-        ...v5.roles.CUSTOMER!.tools,
+        ...v5.roles.CUSTOMER.tools,
         'store.search_knowledge': { maxCallsPerHour: 60 },
       },
     },
     SELLER: {
       tools: {
-        ...v5.roles.SELLER!.tools,
+        ...v5.roles.SELLER.tools,
         'store.search_knowledge': { maxCallsPerHour: 120 },
       },
     },

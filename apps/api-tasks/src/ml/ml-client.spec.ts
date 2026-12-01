@@ -30,7 +30,7 @@ describe('MlClient', () => {
       RequestInit,
     ];
     expect(url).toBe('http://ml:8000/forecast');
-    expect(JSON.parse(String(init.body))).toEqual({
+    expect(JSON.parse(init.body as string)).toEqual({
       history: [1, 2],
       last_date: '2026-12-01',
       horizon: 3,
@@ -51,7 +51,7 @@ describe('MlClient', () => {
       RequestInit,
     ];
     expect(url).toBe('http://ml:8000/delivery/estimate');
-    expect(JSON.parse(String(init.body))).toMatchObject({
+    expect(JSON.parse(init.body as string)).toMatchObject({
       state: 'SC',
       weekday: 2,
       month: 5,

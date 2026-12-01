@@ -61,7 +61,7 @@ export function dailySeries(
       row.paidAt.getUTCDate(),
     );
     const index = days - 1 - Math.round((end - day) / DAY_MS);
-    if (index >= 0 && index < days) series[index]! += row.quantity;
+    if (index >= 0 && index < days) series[index] += row.quantity;
   }
   return series;
 }
