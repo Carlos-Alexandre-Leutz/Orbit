@@ -71,5 +71,10 @@ def train_risk(store: ModelStore, orders: int = 6000, seed: int = 11) -> Stored:
     return store.save("delay_risk", risk.fit(data), metadata)
 
 
-def train_all(store: ModelStore) -> list[Stored]:
-    return [train_demand(store), train_delivery(store), train_risk(store)]
+def train_all(store: ModelStore, seed_offset: int = 0) -> list[Stored]:
+    """Trains every model. A `seed_offset` draws new simulated data (a week of new history)."""
+    return [
+        train_demand(store, seed=7 + seed_offset),
+        train_delivery(store, seed=11 + seed_offset),
+        train_risk(store, seed=11 + seed_offset),
+    ]
