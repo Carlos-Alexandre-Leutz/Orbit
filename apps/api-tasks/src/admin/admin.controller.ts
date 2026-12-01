@@ -2,6 +2,7 @@ import {
   Body,
   Controller,
   Get,
+  NotFoundException,
   Param,
   Post,
   Put,
@@ -10,6 +11,7 @@ import {
 } from '@nestjs/common';
 import type { AuthenticatedRequest } from '../auth/authenticated-user';
 import { Auth } from '../auth/roles.decorator';
+import { ExecutionViewService } from '../observability/execution-view.service';
 import { adminPath } from './admin-path';
 import { AdminService } from './admin.service';
 import {
@@ -22,7 +24,10 @@ import {
 @Controller(adminPath() ?? 'unavailable')
 @Auth('ADMIN')
 export class AdminController {
-  constructor(private readonly admin: AdminService) {}
+  constructor(
+    private readonly admin: AdminService,
+    private readonly executions: ExecutionViewService,
+  ) {}
 
   @Get('overview')
   overview() {
@@ -82,5 +87,19 @@ export class AdminController {
     @Param('slug') slug: string,
   ) {
     return this.admin.reactivate(request.user.id, slug);
+  }
+
+  /** The latest requests whose trace was kept. */
+  @Get('traces')
+  traces(@Query('limit') limit?: string) {
+    return this.executions.recent(Number(limit) || 50);
+  }
+
+  /** One execution, step by step: the request, the model calls, the tool calls and the totals. */
+  @Get('traces/:correlationId')
+  async trace(@Param('correlationId') correlationId: string) {
+    const view = await this.executions.build(correlationId);
+    if (!view) throw new NotFoundException('No trace for this id');
+    return view;
   }
 }
