@@ -43,7 +43,7 @@ export function csvCell(value: unknown): string {
         ? value.toISOString()
         : typeof value === 'object'
           ? JSON.stringify(value)
-          : String(value);
+          : String(value as string | number | boolean | bigint);
   if (/^[=+\-@\t\r]/.test(text)) text = `'${text}`;
   return /[",\r\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
 }

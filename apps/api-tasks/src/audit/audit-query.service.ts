@@ -51,7 +51,7 @@ export class AuditQueryService {
     const items = rows.slice(0, take) as AuditRow[];
     return {
       items,
-      next: rows.length > take ? items[items.length - 1]!.id : null,
+      next: rows.length > take ? items[items.length - 1].id : null,
     };
   }
 
