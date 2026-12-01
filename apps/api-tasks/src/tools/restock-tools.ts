@@ -10,7 +10,7 @@ import {
   Min,
 } from 'class-validator';
 import { OrderStatus, Role } from '@prisma/client';
-import { MlClient, MlUnavailableError } from '../ml/ml-client';
+import { ForecastAnswer, MlClient, MlUnavailableError } from '../ml/ml-client';
 import { restock, SERVICE_LEVELS } from '../ml/restock';
 import { PrismaService } from '../prisma/prisma.service';
 import { StoresService } from '../stores/stores.service';
@@ -145,7 +145,7 @@ export function createRestockTools(deps: {
       }
       const leadTimeDays = input.leadTimeDays ?? 7;
       const serviceLevel = input.serviceLevel ?? 0.95;
-      let answer;
+      let answer: ForecastAnswer;
       try {
         answer = await deps.ml.forecast({
           history,
