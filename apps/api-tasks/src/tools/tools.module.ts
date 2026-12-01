@@ -6,6 +6,7 @@ import { ProductsService } from '../catalog/products.service';
 import { OrdersModule } from '../orders/orders.module';
 import { OrdersService } from '../orders/orders.service';
 import { createCustomerTools } from './customer-tools';
+import { createSellerTools } from './seller-tools';
 import { createStoreTools } from './store-tools';
 import { StoresModule } from '../stores/stores.module';
 import { StoresService } from '../stores/stores.service';
@@ -22,16 +23,24 @@ import { ToolRegistry } from './tool-registry';
   providers: [
     {
       provide: ToolRegistry,
-      inject: [ProductsService, CartService, OrdersService, StoresService],
+      inject: [
+        ProductsService,
+        CartService,
+        OrdersService,
+        StoresService,
+        PrismaService,
+      ],
       useFactory: (
         products: ProductsService,
         cart: CartService,
         orders: OrdersService,
         stores: StoresService,
+        prisma: PrismaService,
       ) =>
         new ToolRegistry([
           ...createCustomerTools({ products, cart, orders }),
           ...createStoreTools({ products, stores }),
+          ...createSellerTools({ products, stores, orders, prisma }),
         ]),
     },
     {

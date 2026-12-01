@@ -444,6 +444,13 @@ The basic online-store platform that the agent work sits on: sellers sign up and
 - T: Use the alert in the card forms (billing and checkout), sign-in, sign-up and the panel forms instead of the inline red text
 - T: Add tests for the code-to-message map and for the alert on the error paths
 
+### PBI-76 [F1] Seller assistant in the panel
+- T: Add the seller tools that read the whole store (overview, products, categories, orders, sales, stock)
+- T: Add the seller tools that change the store (products, categories, settings, order shipping and cancelling), each waiting for the seller's approval
+- T: Add the governance policy v3 and the seller agent with its chat endpoint
+- T: Add the assistant to the panel with approval cards in the chat
+- T: Document the seller assistant (ADR-016 and the PBI document)
+
 ---
 
 ## Suggested execution order

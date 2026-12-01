@@ -5,12 +5,14 @@ import { ToolExecutor } from '../tools/tool-executor';
 import { ToolRegistry } from '../tools/tool-registry';
 import { AgentLoop, AGENT_LIMITS } from './agent-loop';
 import { AgentLimits } from './agent';
+import { SellerChatController } from './seller/seller-chat.controller';
+import { SellerChatService } from './seller/seller-chat.service';
 import { StoreChatController } from './store/store-chat.controller';
 import { StoreChatService } from './store/store-chat.service';
 
 @Module({
   imports: [StoresModule],
-  controllers: [StoreChatController],
+  controllers: [StoreChatController, SellerChatController],
   providers: [
     {
       provide: AGENT_LIMITS,
@@ -30,6 +32,7 @@ import { StoreChatService } from './store/store-chat.service';
       ) => new AgentLoop(llm, executor, registry, limits),
     },
     StoreChatService,
+    SellerChatService,
   ],
 })
 export class AgentsModule {}

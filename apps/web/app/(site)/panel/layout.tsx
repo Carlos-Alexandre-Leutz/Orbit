@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { SellerChat } from '@/components/SellerChat';
 import { StoreOnboarding } from '@/components/StoreOnboarding';
 import { requireSeller } from '@/lib/guard';
 
@@ -73,6 +74,7 @@ export default async function PanelLayout({
         </nav>
       </aside>
       <div className="min-w-0 flex-1">{children}</div>
+      <SellerChat />
     </div>
   );
 }
