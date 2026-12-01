@@ -12,7 +12,7 @@ def test_health_answers_without_models_loaded():
 def test_the_routes_are_the_documented_ones():
     docs = ("/openapi.json", "/docs", "/docs/oauth2-redirect", "/redoc")
     paths = {route.path for route in app.routes if route.path not in docs}
-    assert paths == {"/health", "/models", "/forecast", "/delivery/estimate"}
+    assert paths == {"/health", "/models", "/forecast", "/delivery/estimate", "/delivery/risk"}
 
 
 def test_a_prediction_before_the_models_are_loaded_is_a_503_not_a_crash():
