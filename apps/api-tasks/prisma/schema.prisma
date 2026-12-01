@@ -475,3 +475,26 @@ model PurchaseOrder {
   @@index([storeId, status])
   @@index([productId, status])
 }
+
+// A piece of text the store assistant can search (PBI-23): a product, a store policy or a platform FAQ entry, with
+// its embedding. `scope` is a store id, or `platform` for the FAQ that every store shares. The vector is written and
+// read with raw SQL (Prisma has no vector type), so it is `Unsupported` here.
+model KnowledgeChunk {
+  id             String                      @id @default(uuid())
+  scope          String
+  // product, policy or faq
+  source         String
+  // The product id, the policy name or the FAQ slug: what a citation points to.
+  sourceRef      String
+  title          String
+  content        String
+  // A fingerprint of title and content: a chunk whose text did not change is not embedded again.
+  contentHash    String
+  // Which embedding model made the vector; a vector from another model is never compared with this one.
+  embeddingModel String
+  embedding      Unsupported("vector(256)")?
+  updatedAt      DateTime                    @default(now())
+
+  @@unique([scope, source, sourceRef])
+  @@index([scope])
+}

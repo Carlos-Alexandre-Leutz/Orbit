@@ -20,6 +20,7 @@ import { ToolsModule } from './tools/tools.module';
 import { ApprovalsModule } from './approvals/approvals.module';
 import { RouterModule } from './agents/router/router.module';
 import { AgentsModule } from './agents/agents.module';
+import { KnowledgeModule } from './knowledge/knowledge.module';
 import { MemoryModule } from './memory/memory.module';
 
 @Module({
@@ -41,6 +42,7 @@ import { MemoryModule } from './memory/memory.module';
     ToolsModule,
     ApprovalsModule,
     RouterModule,
+    KnowledgeModule,
     MemoryModule,
     AgentsModule,
   ],
