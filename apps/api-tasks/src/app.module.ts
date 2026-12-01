@@ -21,6 +21,7 @@ import { ApprovalsModule } from './approvals/approvals.module';
 import { RouterModule } from './agents/router/router.module';
 import { AgentsModule } from './agents/agents.module';
 import { MemoryModule } from './memory/memory.module';
+import { PrivacyModule } from './privacy/privacy.module';
 
 @Module({
   imports: [
@@ -43,6 +44,7 @@ import { MemoryModule } from './memory/memory.module';
     RouterModule,
     MemoryModule,
     AgentsModule,
+    PrivacyModule,
   ],
   controllers: [AppController],
   providers: [AppService],

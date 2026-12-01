@@ -1,6 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { currentCorrelationId, recordStep } from '../correlation/correlation';
 import { PrismaService } from '../prisma/prisma.service';
+import { redactInput, redactText } from '../privacy/redactor';
 import { cacheKey, LlmCache } from './llm-cache';
 import { costMicroUsd, ModelPrice } from './llm-pricing';
 import {
@@ -79,7 +80,12 @@ export class LlmService {
     private readonly config: LlmGatewayConfig,
   ) {}
 
-  async complete(input: LlmInput, options: LlmOptions): Promise<LlmCompletion> {
+  async complete(
+    rawInput: LlmInput,
+    options: LlmOptions,
+  ): Promise<LlmCompletion> {
+    // What a person typed is stripped of personal data before it can reach a model or the cache key.
+    const input = redactInput(rawInput);
     const models = options.models ?? this.config.models;
     const key = options.cache ? cacheKey({ models, input }) : undefined;
     if (key) {
@@ -224,7 +230,7 @@ export class LlmService {
           purpose,
           model,
           correlationId: currentCorrelationId() ?? null,
-          error: data.error?.slice(0, 500),
+          error: data.error ? redactText(data.error).slice(0, 500) : undefined,
         },
       });
     } catch (error) {

@@ -3,6 +3,7 @@ import { NestFactory } from '@nestjs/core';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { AppModule } from './app.module';
 import { validateEnv } from './config/validate-env';
+import { RedactingLogger } from './privacy/redacting-logger';
 
 async function bootstrap() {
   validateEnv();
@@ -10,6 +11,8 @@ async function bootstrap() {
   const app = await NestFactory.create<NestExpressApplication>(AppModule, {
     // The payment webhook is verified against the exact bytes the provider signed.
     rawBody: true,
+    // Nothing personal reaches the logs: addresses and tokens echoed by an error are redacted first.
+    logger: new RedactingLogger(),
   });
 
   // whitelist drops any field a DTO does not declare, such as a `role` sent at registration.
