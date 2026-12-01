@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { DemoModule } from '../demo/demo.module';
 import { LlmService } from '../llm/llm.service';
 import { StoresModule } from '../stores/stores.module';
 import { ToolExecutor } from '../tools/tool-executor';
@@ -11,7 +12,7 @@ import { StoreChatController } from './store/store-chat.controller';
 import { StoreChatService } from './store/store-chat.service';
 
 @Module({
-  imports: [StoresModule],
+  imports: [StoresModule, DemoModule],
   controllers: [StoreChatController, SellerChatController],
   providers: [
     {
