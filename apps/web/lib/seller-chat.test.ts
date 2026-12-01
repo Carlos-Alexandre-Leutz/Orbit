@@ -1,5 +1,10 @@
 import { describe, expect, it, vi } from 'vitest';
-import { askSeller, decideApproval, loadApproval } from './seller-chat';
+import {
+  askSeller,
+  decideApproval,
+  loadApproval,
+  loadPendingApprovals,
+} from './seller-chat';
 
 const reply = (status: number, body: unknown) =>
   Promise.resolve(new Response(JSON.stringify(body), { status }));
@@ -70,5 +75,26 @@ describe('approvals', () => {
       await decideApproval('a1', 'approve', 5, (() =>
         reply(400, { message: 'Type the amount' })) as never),
     ).toEqual({ ok: false, text: 'Type the amount' });
+  });
+});
+
+describe('loadPendingApprovals', () => {
+  it('lists only what still waits for the seller', async () => {
+    const out = await loadPendingApprovals((() =>
+      reply(200, [
+        { id: 'a1', status: 'PENDING', summary: 'Send the weekly report' },
+        { id: 'a2', status: 'EXECUTED', summary: 'old' },
+      ])) as never);
+    expect(out.map((a) => a.id)).toEqual(['a1']);
+  });
+
+  it('gives nothing when the call fails', async () => {
+    expect(await loadPendingApprovals((() => reply(500, {})) as never)).toEqual(
+      [],
+    );
+    expect(
+      await loadPendingApprovals((() =>
+        Promise.reject(new Error('x'))) as never),
+    ).toEqual([]);
   });
 });

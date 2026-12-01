@@ -22,6 +22,7 @@ import { RouterModule } from './agents/router/router.module';
 import { AgentsModule } from './agents/agents.module';
 import { KnowledgeModule } from './knowledge/knowledge.module';
 import { MemoryModule } from './memory/memory.module';
+import { WorkflowsModule } from './workflows/workflows.module';
 
 @Module({
   imports: [
@@ -44,6 +45,7 @@ import { MemoryModule } from './memory/memory.module';
     RouterModule,
     KnowledgeModule,
     MemoryModule,
+    WorkflowsModule,
     AgentsModule,
   ],
   controllers: [AppController],

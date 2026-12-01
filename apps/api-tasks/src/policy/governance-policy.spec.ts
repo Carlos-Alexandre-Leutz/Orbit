@@ -4,6 +4,7 @@ import { createCustomerTools } from '../tools/customer-tools';
 import { createMlTools } from '../tools/ml-tools';
 import { createHandoffTools, HandoffPort } from '../tools/handoff-tools';
 import { createKnowledgeTools } from '../tools/knowledge-tools';
+import { createWorkflowTools, WorkflowPort } from '../tools/workflow-tools';
 import { createMemoryTools } from '../tools/memory-tools';
 import { createRestockTools } from '../tools/restock-tools';
 import { createSellerTools } from '../tools/seller-tools';
@@ -28,6 +29,7 @@ const realTools = new ToolRegistry([
   ...createKnowledgeTools({ knowledge: {}, stores: {} } as never),
   ...createMemoryTools({ facts: {} } as never),
   ...createHandoffTools({ port: new HandoffPort(), stores: {} as never }),
+  ...createWorkflowTools({ port: new WorkflowPort(), prisma: {} as never }),
 ]);
 const lookup = (name: string) => realTools.get(name);
 const never = () => Promise.resolve(0);
@@ -39,6 +41,7 @@ const V4 = { POLICY_VERSION: '4' };
 const V5 = { POLICY_VERSION: '5' };
 const V6 = { POLICY_VERSION: '6' };
 const V7 = { POLICY_VERSION: '7' };
+const V8 = { POLICY_VERSION: '8' };
 
 describe('policy version 1 against the real tools', () => {
   it('is valid for the tools that exist', () => {
@@ -316,13 +319,13 @@ describe('policy version 7 against the real tools', () => {
 });
 
 describe('policy version 8 against the real tools', () => {
-  it('is valid and is the newest version', () => {
+  it('is valid', () => {
     expect(() => validatePolicy(POLICY_VERSIONS[8], lookup)).not.toThrow();
-    expect(loadPolicy(lookup, never).version).toBe(8);
+    expect(loadPolicy(lookup, never, V8).version).toBe(8);
   });
 
   it('gives the handoff to the seller only, and a small number of calls an hour', () => {
-    const policy = loadPolicy(lookup, never);
+    const policy = loadPolicy(lookup, never, V8);
     expect(policy.toolsOf(Role.SELLER)).toContain('agent.handoff_analysis');
     expect(policy.toolsOf(Role.CUSTOMER)).not.toContain(
       'agent.handoff_analysis',
@@ -330,6 +333,49 @@ describe('policy version 8 against the real tools', () => {
     expect(policy.ruleFor(Role.SELLER, 'agent.handoff_analysis')).toEqual({
       maxCallsPerHour: 20,
     });
+  });
+
+  it('never allows a role to use a tool the tool itself refuses it', () => {
+    const policy = loadPolicy(lookup, never, V8);
+    for (const role of Object.values(Role)) {
+      for (const name of policy.toolsOf(role)) {
+        expect(realTools.get(name)?.roles).toContain(role);
+      }
+    }
+  });
+});
+
+describe('policy version 9 against the real tools', () => {
+  it('is valid and is the newest version', () => {
+    expect(() => validatePolicy(POLICY_VERSIONS[9], lookup)).not.toThrow();
+    expect(loadPolicy(lookup, never).version).toBe(9);
+  });
+
+  it('gives the seller the workflow tools, and asks for approval to send, schedule and cancel', async () => {
+    const policy = loadPolicy(lookup, never);
+    for (const name of [
+      'workflow.run_now',
+      'workflow.send_report',
+      'automation.list',
+      'automation.schedule',
+      'automation.cancel',
+    ]) {
+      expect(policy.toolsOf(Role.SELLER)).toContain(name);
+      expect(policy.toolsOf(Role.CUSTOMER)).not.toContain(name);
+    }
+    for (const name of [
+      'workflow.send_report',
+      'automation.schedule',
+      'automation.cancel',
+    ]) {
+      expect(
+        await policy.check({
+          actor: { id: 'u', role: Role.SELLER },
+          tool: name,
+        }),
+      ).toMatchObject({ allowed: true, requiresApproval: true });
+      expect(realTools.get(name)?.requiresApproval).toBe(true);
+    }
   });
 
   it('never allows a role to use a tool the tool itself refuses it', () => {
@@ -513,8 +559,8 @@ describe('validatePolicy', () => {
 describe('loadPolicy', () => {
   it('uses POLICY_VERSION and refuses a version that does not exist', () => {
     expect(loadPolicy(lookup, never, { POLICY_VERSION: '1' }).version).toBe(1);
-    expect(() => loadPolicy(lookup, never, { POLICY_VERSION: '9' })).toThrow(
-      /no governance policy version 9/,
+    expect(() => loadPolicy(lookup, never, { POLICY_VERSION: '99' })).toThrow(
+      /no governance policy version 99/,
     );
   });
 });
