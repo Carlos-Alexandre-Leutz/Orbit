@@ -39,14 +39,12 @@ function setup(sold: { paidAt: Date | null; quantity: number }[] = []) {
       findFirst: jest.fn().mockResolvedValue({ name: 'Mug' }),
     },
     orderItem: {
-      findMany: jest
-        .fn()
-        .mockResolvedValue(
-          sold.map((s) => ({
-            quantity: s.quantity,
-            order: { paidAt: s.paidAt },
-          })),
-        ),
+      findMany: jest.fn().mockResolvedValue(
+        sold.map((s) => ({
+          quantity: s.quantity,
+          order: { paidAt: s.paidAt },
+        })),
+      ),
     },
   };
   const byName = Object.fromEntries(

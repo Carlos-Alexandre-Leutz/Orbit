@@ -15,13 +15,13 @@ export const POLICY_V4: unknown = {
     ...v3.roles,
     CUSTOMER: {
       tools: {
-        ...v3.roles.CUSTOMER!.tools,
+        ...v3.roles.CUSTOMER.tools,
         'ml.estimate_delivery': { maxCallsPerHour: 30 },
       },
     },
     SELLER: {
       tools: {
-        ...v3.roles.SELLER!.tools,
+        ...v3.roles.SELLER.tools,
         'ml.forecast_demand': { maxCallsPerHour: 60 },
         'ml.estimate_delivery': { maxCallsPerHour: 60 },
       },
