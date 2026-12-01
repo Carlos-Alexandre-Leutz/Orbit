@@ -1,6 +1,7 @@
 import 'reflect-metadata';
 import { Role } from '@prisma/client';
 import { createCustomerTools } from '../tools/customer-tools';
+import { createSellerTools } from '../tools/seller-tools';
 import { createStoreTools } from '../tools/store-tools';
 import { Tool } from '../tools/tool';
 import { ToolRegistry } from '../tools/tool-registry';
@@ -11,11 +12,18 @@ import { PolicyError, validatePolicy } from './policy-validator';
 const realTools = new ToolRegistry([
   ...createCustomerTools({ products: {}, cart: {}, orders: {} } as never),
   ...createStoreTools({ products: {}, stores: {} } as never),
+  ...createSellerTools({
+    products: {},
+    stores: {},
+    orders: {},
+    prisma: {},
+  } as never),
 ]);
 const lookup = (name: string) => realTools.get(name);
 const never = () => Promise.resolve(0);
 
 const V1 = { POLICY_VERSION: '1' };
+const V2 = { POLICY_VERSION: '2' };
 
 describe('policy version 1 against the real tools', () => {
   it('is valid for the tools that exist', () => {
@@ -102,13 +110,13 @@ describe('policy version 1 against the real tools', () => {
 });
 
 describe('policy version 2 against the real tools', () => {
-  it('is valid and is the newest version', () => {
+  it('is valid', () => {
     expect(() => validatePolicy(POLICY_VERSIONS[2], lookup)).not.toThrow();
-    expect(loadPolicy(lookup, never).version).toBe(2);
+    expect(loadPolicy(lookup, never, V2).version).toBe(2);
   });
 
   it('gives a visitor only the store tools and nobody a way to buy', async () => {
-    const policy = loadPolicy(lookup, never);
+    const policy = loadPolicy(lookup, never, V2);
     expect(policy.toolsOf(Role.CUSTOMER).sort()).toEqual([
       'store.delivery_estimate',
       'store.info',
@@ -122,6 +130,40 @@ describe('policy version 2 against the real tools', () => {
         tool: 'orders.place',
       }),
     ).toMatchObject({ allowed: false, code: 'FORBIDDEN' });
+  });
+
+  it('never allows a role to use a tool the tool itself refuses it', () => {
+    const policy = loadPolicy(lookup, never, V2);
+    for (const role of Object.values(Role)) {
+      for (const name of policy.toolsOf(role)) {
+        expect(realTools.get(name)?.roles).toContain(role);
+      }
+    }
+  });
+});
+
+describe('policy version 3 against the real tools', () => {
+  it('is valid and is the newest version', () => {
+    expect(() => validatePolicy(POLICY_VERSIONS[3], lookup)).not.toThrow();
+    expect(loadPolicy(lookup, never).version).toBe(3);
+  });
+
+  it('keeps the visitor tools and gives the seller the seller tools only', () => {
+    const policy = loadPolicy(lookup, never);
+    expect(policy.toolsOf(Role.CUSTOMER)).toHaveLength(3);
+    expect(
+      policy.toolsOf(Role.SELLER).every((name) => name.startsWith('seller.')),
+    ).toBe(true);
+    expect(policy.toolsOf(Role.ADMIN)).toEqual([]);
+  });
+
+  it('asks the seller to approve every tool that changes data', () => {
+    const policy = loadPolicy(lookup, never);
+    for (const name of policy.toolsOf(Role.SELLER)) {
+      const tool = realTools.get(name)!;
+      expect(tool.requiresApproval).toBe(tool.sideEffect);
+      expect(tool.requiresApproval || !tool.sideEffect).toBe(true);
+    }
   });
 
   it('never allows a role to use a tool the tool itself refuses it', () => {
