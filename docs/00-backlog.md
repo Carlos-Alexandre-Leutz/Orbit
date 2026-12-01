@@ -444,6 +444,16 @@ The basic online-store platform that the agent work sits on: sellers sign up and
 - T: Use the alert in the card forms (billing and checkout), sign-in, sign-up and the panel forms instead of the inline red text
 - T: Add tests for the code-to-message map and for the alert on the error paths
 
+## E16. Seller acquisition agent [cut]
+
+An agent that finds possible sellers on the internet, builds a demo store for each one, and invites them by e-mail with a link to claim the store and start the free month. Planning first: nothing is sent to anyone until the plan, the consent rules and the owner's approval of each batch exist. Decisions in [`ideas/seller-acquisition-agent.md`](ideas/seller-acquisition-agent.md).
+
+### PBI-75 [F4] Seller acquisition agent plan
+- T: Write the seller acquisition plan (idea document, ADR, open questions and backlog)
+- T: Confirm the e-mail, WhatsApp and LGPD rules against the current sources and record them
+- T: Design the prospect, demo store and outreach data model, with the 30-day expiry and the opt-out list
+- T: Split the build into PBIs (discovery, demo store, outreach with approval, claim link, expiry job, WhatsApp after opt-in)
+
 ---
 
 ## Suggested execution order
@@ -453,7 +463,7 @@ The basic online-store platform that the agent work sits on: sellers sign up and
 - F3: 29, 30, 31, 32, 33, 34, 35, 36, 15, 16, 41
 - F4: 40, 43, 44, 45, 46
 - First deploy (a basic store online, before the agent work): 01 to 09, 55, 59, 60, 71, 65, 70, 61, 66, 67, 68, 69, 72, then 42 and 43 with the owner. What else must come first (backups, hardening, rate limits) is an open question in `open-questions.md`.
-- Parked, refine later: 47 to 54 (cart recovery and WhatsApp), 56 to 58 (support tickets with AI triage)
+- Parked, refine later: 75 (seller acquisition agent plan), 47 to 54 (cart recovery and WhatsApp), 56 to 58 (support tickets with AI triage)
 - To refine (no number yet): seller payouts, where each seller pastes the keys of their own Stripe or Mercado Pago account and pays the provider fees, so the owner pays nothing per sale (see ADR-008). The code is written but was never run against a real account; it still needs a PBI, a run with test accounts and a currency per store. It comes before fraud validation and before real card payments.
 - To refine (no number yet): fraud validation on purchase. The owner will check an order for signs of fraud before it is paid or shipped. What counts as a signal, whether it blocks or only flags, and who reviews a flagged order are still open. It sits on top of the real payment provider, so it comes after the Stripe test-mode integration.
 - To refine (no number yet): seller subscription. The code charges the monthly plan (R$ 15, with 30 free days) through Orbit's own Mercado Pago account and suspends a store whose card keeps failing (see ADR-009); it was never run against Mercado Pago. It still needs a PBI, a run with a test account, plan limits and a way for the seller to cancel inside Orbit.
