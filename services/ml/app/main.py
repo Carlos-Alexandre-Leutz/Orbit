@@ -14,7 +14,7 @@ import pandas as pd
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel, Field, field_validator
 
-from . import delivery, forecast
+from . import delivery, forecast, risk
 from .features import MIN_HISTORY
 from .registry import ModelStore, Stored
 from .synthetic import STATE_DISTANCE_KM
@@ -27,7 +27,9 @@ MAX_HORIZON = 28
 
 def load_models(store: ModelStore) -> dict[str, Stored]:
     """The latest saved version of each model; one that is missing is trained now."""
-    models = {name: store.latest(name) for name in ("demand_forecast", "delivery_time")}
+    models = {
+        name: store.latest(name) for name in ("demand_forecast", "delivery_time", "delay_risk")
+    }
     if any(m is None for m in models.values()):
         log.info("no saved model found: training on the simulated data")
         for stored in train_all(store):
@@ -161,6 +163,48 @@ def delivery_endpoint(request: DeliveryRequest):
         "transit_days_upper": round(upper, 2),
         "total_days": round(usual + request.handling_days, 2),
         "total_days_upper": round(upper + request.handling_days, 2),
+        "model": {"name": stored.name, "version": stored.version},
+        "simulated": True,
+    }
+
+
+class RiskRequest(BaseModel):
+    state: str | None = Field(default=None, description="Two-letter destination state")
+    distance_km: float | None = Field(default=None, gt=0, le=10000)
+    weight_kg: float = Field(default=1.0, gt=0, le=1000)
+    weekday: int = Field(ge=0, le=6, description="Day of the week the parcel leaves, Monday is 0")
+    month: int = Field(ge=1, le=12)
+    express: bool = False
+    promised_days: int = Field(ge=1, le=60, description="Transit days the store promised")
+
+
+@app.post("/delivery/risk")
+def risk_endpoint(request: RiskRequest):
+    distance = request.distance_km
+    if distance is None:
+        if request.state is None:
+            raise HTTPException(422, "Give a `state` or a `distance_km`")
+        distance = STATE_DISTANCE_KM.get(request.state.upper())
+        if distance is None:
+            raise HTTPException(422, f"No distance known for the state {request.state!r}")
+    stored = _stored("delay_risk")
+    order = pd.DataFrame(
+        [
+            {
+                "distance_km": distance,
+                "weight_kg": request.weight_kg,
+                "express": int(request.express),
+                "weekday": request.weekday,
+                "month": request.month,
+                "promised_days": request.promised_days,
+            }
+        ]
+    )
+    probability = float(risk.risk(stored.model, order)[0])
+    return {
+        "late_probability": round(probability, 3),
+        "flagged": probability >= risk.THRESHOLD,
+        "threshold": risk.THRESHOLD,
         "model": {"name": stored.name, "version": stored.version},
         "simulated": True,
     }

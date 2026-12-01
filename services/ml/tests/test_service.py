@@ -21,15 +21,15 @@ def client(tmp_path_factory):
 def test_health_lists_the_models_and_their_versions(client):
     body = client.get("/health").json()
     assert body["status"] == "ok" and body["service"] == "ml"
-    assert set(body["models"]) == {"demand_forecast", "delivery_time"}
+    assert set(body["models"]) == {"demand_forecast", "delivery_time", "delay_risk"}
 
 
 def test_models_endpoint_shows_metrics_and_says_the_data_is_simulated(client):
     items = client.get("/models").json()
-    assert {m["name"] for m in items} == {"demand_forecast", "delivery_time"}
+    assert {m["name"] for m in items} == {"demand_forecast", "delivery_time", "delay_risk"}
     for item in items:
         assert item["simulated"] is True
-        assert item["metrics"]["mae"] > 0
+        assert item["metrics"]
         assert item["best_baseline"] and "beats_baseline" in item
         assert item["data_hash"] and item["version"]
 
@@ -106,3 +106,18 @@ def test_a_newer_version_is_the_latest(tmp_path):
     second = train_demand(store, days=200, products=2, seed=2)
     assert store.versions("demand_forecast") == sorted([first.version, second.version])
     assert store.latest("demand_forecast").version == second.version
+
+
+def test_delay_risk_is_a_probability_that_grows_with_a_tight_promise(client):
+    base = {"state": "AM", "weekday": 4, "month": 12}
+    tight = client.post("/delivery/risk", json={**base, "promised_days": 3}).json()
+    loose = client.post("/delivery/risk", json={**base, "promised_days": 14}).json()
+    assert 0 <= loose["late_probability"] < tight["late_probability"] <= 1
+    assert tight["flagged"] is True and tight["simulated"] is True
+    assert tight["model"]["name"] == "delay_risk"
+    assert (
+        client.post(
+            "/delivery/risk", json={"weekday": 1, "month": 3, "promised_days": 3}
+        ).status_code
+        == 422
+    )

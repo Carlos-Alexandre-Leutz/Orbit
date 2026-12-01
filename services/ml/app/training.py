@@ -4,7 +4,7 @@ The command line is `python -m app.train`."""
 
 from __future__ import annotations
 
-from . import delivery, forecast
+from . import delivery, forecast, risk
 from .registry import ModelStore, Stored
 from .synthetic import DATA_VERSION, data_hash, generate_deliveries, generate_sales
 
@@ -51,5 +51,25 @@ def train_delivery(store: ModelStore, orders: int = 6000, seed: int = 11) -> Sto
     return store.save("delivery_time", delivery.fit(data), metadata)
 
 
+def train_risk(store: ModelStore, orders: int = 6000, seed: int = 11) -> Stored:
+    data = generate_deliveries(orders=orders, seed=seed)
+    report = risk.evaluate(data)
+    metadata = {
+        "task": "delay_risk",
+        "algorithm": "LogisticRegression on distance, weight, express, friday, rush, promised days",
+        "data": {"kind": "deliveries", "seed": seed, "version": DATA_VERSION, "rows": len(data)},
+        "data_hash": data_hash(data),
+        "metrics": report.model_scores,
+        "baseline_metrics": report.baseline_scores,
+        "best_baseline": "the past share of late parcels",
+        "beats_baseline": bool(report.beats_baseline),
+        "calibration_gap": report.calibration_gap,
+        "train_rows": report.train_rows,
+        "test_rows": report.test_rows,
+        "cutoff": str(report.cutoff.date()),
+    }
+    return store.save("delay_risk", risk.fit(data), metadata)
+
+
 def train_all(store: ModelStore) -> list[Stored]:
-    return [train_demand(store), train_delivery(store)]
+    return [train_demand(store), train_delivery(store), train_risk(store)]
