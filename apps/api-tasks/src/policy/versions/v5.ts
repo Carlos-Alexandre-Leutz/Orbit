@@ -14,7 +14,7 @@ export const POLICY_V5: unknown = {
     ...v4.roles,
     SELLER: {
       tools: {
-        ...v4.roles.SELLER!.tools,
+        ...v4.roles.SELLER.tools,
         'ml.recommend_restock': { maxCallsPerHour: 60 },
         'seller.list_purchase_orders': { maxCallsPerHour: 120 },
         'seller.create_purchase_order': {
