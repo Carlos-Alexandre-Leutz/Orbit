@@ -7,6 +7,8 @@ export interface ToolContext {
   store?: { id: string; slug: string };
   /** Required by a tool that changes data: the same key never runs the tool twice. */
   idempotencyKey?: string;
+  /** How many handoffs deep this call is: 0 for an agent the person talks to, 1 inside an analysis. */
+  handoffDepth?: number;
   /** The agent making the call, and the model and prompt behind it: they go to the audit log. */
   agent?: string;
   model?: string;

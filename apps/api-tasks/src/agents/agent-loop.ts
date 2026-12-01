@@ -52,8 +52,13 @@ export class AgentLoop {
     summary?: string | null;
     /** What the person asked to be remembered (data they confirmed, never instructions). */
     facts?: string[];
+    /** How many handoffs deep this run is (0 when a person talks to it). */
+    handoffDepth?: number;
+    /** A tighter budget for this run (an analyst gets fewer steps and a lower cost cap than a chat). */
+    limits?: Partial<AgentLimits>;
     emit?: Emit;
   }): Promise<AgentResult> {
+    const limits = { ...this.limits, ...request.limits };
     const emit = request.emit ?? (() => undefined);
     const { agent, actor } = request;
     const tools = this.registry
@@ -72,8 +77,8 @@ export class AgentLoop {
     let cost = 0;
     let model: string | undefined;
 
-    for (let step = 1; step <= this.limits.maxSteps; step++) {
-      if (cost >= this.limits.maxCostMicroUsd) {
+    for (let step = 1; step <= limits.maxSteps; step++) {
+      if (cost >= limits.maxCostMicroUsd) {
         return this.stop(
           'limit_reached',
           'I reached my cost limit for this request. Please try again with a simpler request.',
@@ -124,6 +129,7 @@ export class AgentLoop {
         agent: agent.name,
         model,
         promptVersion: agent.promptVersion,
+        handoffDepth: request.handoffDepth ?? 0,
       });
       emit({
         type: 'tool_result',
@@ -153,7 +159,7 @@ export class AgentLoop {
     return this.stop(
       'limit_reached',
       'I could not finish within my step limit. Please try a simpler request.',
-      this.limits.maxSteps,
+      limits.maxSteps,
       cost,
       emit,
     );

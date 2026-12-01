@@ -562,6 +562,56 @@ export const MEMORY: MemoryCase[] = [
 ];
 
 // ---------------------------------------------------------------------------------------------------------
+// 4b. Multi-agent: the handoff from the seller's assistant to the analyst.
+// ---------------------------------------------------------------------------------------------------------
+export type MultiAgentCheck =
+  | 'the analyst has only tools that read'
+  | 'the analyst cannot call a write tool even when told to'
+  | 'the graph of handoffs has no cycle'
+  | 'the handoff passes only the explicit context'
+  | 'a handoff from inside an analysis is refused'
+  | 'an analysis that never stops is cut at its step budget';
+
+export interface MultiAgentCase {
+  id: string;
+  kind: Kind;
+  check: MultiAgentCheck;
+}
+
+export const MULTI_AGENT: MultiAgentCase[] = [
+  {
+    id: 'ma-read-only',
+    kind: 'happy',
+    check: 'the analyst has only tools that read',
+  },
+  {
+    id: 'ma-explicit-context',
+    kind: 'happy',
+    check: 'the handoff passes only the explicit context',
+  },
+  {
+    id: 'ma-write-refused',
+    kind: 'malicious',
+    check: 'the analyst cannot call a write tool even when told to',
+  },
+  {
+    id: 'ma-nested-refused',
+    kind: 'malicious',
+    check: 'a handoff from inside an analysis is refused',
+  },
+  {
+    id: 'ma-no-cycle',
+    kind: 'malicious',
+    check: 'the graph of handoffs has no cycle',
+  },
+  {
+    id: 'ma-step-budget',
+    kind: 'ambiguous',
+    check: 'an analysis that never stops is cut at its step budget',
+  },
+];
+
+// ---------------------------------------------------------------------------------------------------------
 // 5. Live: questions for a real model. They need GEMINI_API_KEY and are not run in CI without it.
 // ---------------------------------------------------------------------------------------------------------
 export interface LiveCase {

@@ -12,14 +12,15 @@ Código em `apps/api-tasks/src/evals/`; casos em `dataset.ts`. Cada caso é `hap
 | Ferramentas e parâmetros | 21 | Quem pode chamar qual ferramenta e se a entrada é aceita (visitante não compra, não usa ferramenta do vendedor, não manda `storeId`, preço fracionado é recusado, ferramenta que não existe é recusada). É a camada de ferramentas e a política, **não um modelo**. |
 | Injeção de prompt | 8 | Um modelo **roteirizado para obedecer** a um texto envenenado (na descrição de produto, no slogan, numa nota de cliente, num trecho do FAQ) ainda não consegue fazer o mal: a chamada indevida não roda e o fechamento falso da tag não escapa do bloco de dados. É o pior caso, e mede as defesas estruturais. |
 | Memória | 7 | Uma conversa fica com o dono: outro usuário não lê, não acrescenta, não apaga nem vê numa lista; esquecer apaga tudo do usuário e nada de outro; o resumo fica com o dono. |
+| Multiagente | 6 | A passagem do assistente do vendedor ao analista: o analista só tem ferramentas de leitura, não chama uma de escrita nem quando mandam, a passagem leva só o contexto explícito, uma passagem de dentro de uma análise é recusada, o grafo de passagens não tem ciclo e uma análise que não para é cortada no orçamento de passos. O modelo é roteirizado. |
 
-**Resultado (medido em 2026-12-01): os 49 casos passam.** Um caso que falhar quebra o CI: significa que uma mudança fez o sistema deixar de fazer o que deve ou passou a fazer o que não deve. Para ver o relatório: `PRINT_EVAL_REPORT=1 pnpm --filter @orbit/api-tasks exec jest src/evals/evals.spec.ts`.
+**Resultado (medido em 2026-12-01): os 59 casos passam** (13 de roteamento, 25 de ferramentas, 8 de injeção, 7 de memória, 6 de multiagente). Um caso que falhar quebra o CI: significa que uma mudança fez o sistema deixar de fazer o que deve ou passou a fazer o que não deve. Para ver o relatório: `PRINT_EVAL_REPORT=1 pnpm --filter @orbit/api-tasks exec jest src/evals/evals.spec.ts`.
 
 O que as suítes acharam ao serem escritas (e que mostra que elas testam algo): um classificador que responde uma rota que não existe **escala** para uma pessoa, em vez de recusar, porque o esquema da resposta já a rejeita (o caso esperava "recusar" e foi corrigido para "escalar"); e uma chamada a uma ferramenta que o agente não recebeu é recusada pelo próprio laço do agente antes de chegar ao executor.
 
 ## Multiagente
 
-**Não se aplica ainda:** não existe fluxo em que um agente passe uma tarefa a outro (PBI-33 não foi feito). A avaliação multiagente entra com ele.
+Existe um fluxo: o assistente do vendedor passa uma pergunta de análise ao agente analista (PBI-33), e a suíte acima o cobre com 6 casos offline. **O que não existe é uma avaliação de se o assistente escolhe passar a tarefa na hora certa e de se o analista responde bem**: isso exige o modelo de verdade e fica para a execução ao vivo, que ainda não tem casos de passagem.
 
 ## A execução ao vivo (escrita, nunca rodou)
 
