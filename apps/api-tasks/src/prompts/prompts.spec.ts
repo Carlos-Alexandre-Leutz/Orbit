@@ -49,7 +49,7 @@ describe('the released prompts are frozen', () => {
       for (const [version, released] of Object.entries(family.versions)) {
         expect(lock[name]?.[version]).toBeDefined();
         // A released text is never edited: change the prompt by adding a new version.
-        expect(promptHash(released.text)).toBe(lock[name]![version]);
+        expect(promptHash(released.text)).toBe(lock[name][version]);
       }
     }
   });

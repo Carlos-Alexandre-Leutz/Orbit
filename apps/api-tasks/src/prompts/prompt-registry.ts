@@ -85,6 +85,6 @@ export function renderPrompt(
   return text.replace(/\{\{(\w+)\}\}/g, (_, key: string) => {
     if (!(key in values))
       throw new Error(`The prompt needs a value for ${key}`);
-    return values[key]!;
+    return values[key];
   });
 }
