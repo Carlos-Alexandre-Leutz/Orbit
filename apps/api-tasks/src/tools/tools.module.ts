@@ -9,7 +9,9 @@ import { createCustomerTools } from './customer-tools';
 import { MlClient } from '../ml/ml-client';
 import { createMlTools } from './ml-tools';
 import { KnowledgeService } from '../knowledge/knowledge.service';
+import { MemoryFactsService } from '../memory/memory-facts.service';
 import { createKnowledgeTools } from './knowledge-tools';
+import { createMemoryTools } from './memory-tools';
 import { createRestockTools } from './restock-tools';
 import { createSellerTools } from './seller-tools';
 import { createStoreTools } from './store-tools';
@@ -38,6 +40,7 @@ import { ToolRegistry } from './tool-registry';
         PrismaService,
         MlClient,
         KnowledgeService,
+        MemoryFactsService,
       ],
       useFactory: (
         products: ProductsService,
@@ -47,6 +50,7 @@ import { ToolRegistry } from './tool-registry';
         prisma: PrismaService,
         ml: MlClient,
         knowledge: KnowledgeService,
+        facts: MemoryFactsService,
       ) =>
         new ToolRegistry([
           ...createCustomerTools({ products, cart, orders }),
@@ -55,6 +59,7 @@ import { ToolRegistry } from './tool-registry';
           ...createMlTools({ ml, prisma, stores }),
           ...createRestockTools({ ml, prisma, stores }),
           ...createKnowledgeTools({ knowledge, stores }),
+          ...createMemoryTools({ facts }),
         ]),
     },
     {

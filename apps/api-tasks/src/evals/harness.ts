@@ -9,6 +9,7 @@ import { InMemoryConversationStore } from '../memory/in-memory-conversation-stor
 import { loadPolicy } from '../policy/policy-loader';
 import { createCustomerTools } from '../tools/customer-tools';
 import { createKnowledgeTools } from '../tools/knowledge-tools';
+import { createMemoryTools } from '../tools/memory-tools';
 import { createMlTools } from '../tools/ml-tools';
 import { createRestockTools } from '../tools/restock-tools';
 import { createSellerTools } from '../tools/seller-tools';
@@ -49,6 +50,7 @@ export function realRegistry(): ToolRegistry {
     ...createMlTools({ ml: none, prisma: none, stores: none }),
     ...createRestockTools({ ml: none, prisma: none, stores: none }),
     ...createKnowledgeTools({ knowledge: none, stores: none }),
+    ...createMemoryTools({ facts: none }),
   ]);
 }
 

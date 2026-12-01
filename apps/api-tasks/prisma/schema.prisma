@@ -22,6 +22,7 @@ enum Role {
 }
 
 model User {
+  memoryFacts MemoryFact[]
   id                   String    @id @default(uuid())
   email                String    @unique
   name                 String?
@@ -497,4 +498,21 @@ model KnowledgeChunk {
 
   @@unique([scope, source, sourceRef])
   @@index([scope])
+}
+
+// A fact a user asked the assistant to remember (PBI-34), after they confirmed it on the approval card. It belongs
+// to one user and is read back to the model as data. `source` says how it got here, so a fact never has an
+// unknown origin.
+model MemoryFact {
+  id        String   @id @default(uuid())
+  createdAt DateTime @default(now())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  text      String
+  // user_confirmed: the user approved it on the card after asking the assistant to remember it.
+  source    String
+  // The agent that proposed it, for the record.
+  agent     String?
+
+  @@index([userId, createdAt])
 }

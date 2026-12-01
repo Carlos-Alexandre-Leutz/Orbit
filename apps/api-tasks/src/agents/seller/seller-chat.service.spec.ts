@@ -16,7 +16,15 @@ function build(
   return {
     stores,
     loop,
-    service: new SellerChatService(stores as never, loop as never),
+    service: new SellerChatService(
+      stores as never,
+      loop as never,
+      {
+        list: jest
+          .fn()
+          .mockResolvedValue([{ id: 'f', text: 'My supplier takes 10 days' }]),
+      } as never,
+    ),
   };
 }
 
@@ -35,6 +43,7 @@ describe('SellerChatService', () => {
         actor: { id: 'u1', role: Role.SELLER },
         store: { id: 's1', slug: 'loja' },
         agent: expect.objectContaining({ name: 'seller_agent' }),
+        facts: ['My supplier takes 10 days'],
       }),
     );
   });
