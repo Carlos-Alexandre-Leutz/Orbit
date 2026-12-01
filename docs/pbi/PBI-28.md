@@ -1,6 +1,6 @@
 # PBI-28: Ferramentas de ML para o agente
 
-Pull request: `pbi/28-ml-tools` → `staging`. Depende em tempo de execução do serviço de ML do PBI-27 ([`ml/servico-de-ml.md`](../ml/servico-de-ml.md)); o código desta branch não depende dele para compilar nem testar.
+Pull request: `pbi/28-ml-tools` → `staging`. Depende em tempo de execução do serviço de ML do PBI-27 (`docs/ml/servico-de-ml.md`, na branch do PBI-27); o código desta branch não depende dele para compilar nem testar.
 
 ## O que foi entregue
 
