@@ -8,6 +8,7 @@ import { OrdersService } from '../orders/orders.service';
 import { createCustomerTools } from './customer-tools';
 import { MlClient } from '../ml/ml-client';
 import { createMlTools } from './ml-tools';
+import { createRestockTools } from './restock-tools';
 import { createSellerTools } from './seller-tools';
 import { createStoreTools } from './store-tools';
 import { StoresModule } from '../stores/stores.module';
@@ -48,6 +49,7 @@ import { ToolRegistry } from './tool-registry';
           ...createStoreTools({ products, stores }),
           ...createSellerTools({ products, stores, orders, prisma }),
           ...createMlTools({ ml, prisma, stores }),
+          ...createRestockTools({ ml, prisma, stores }),
         ]),
     },
     {

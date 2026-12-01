@@ -5,6 +5,7 @@ import { POLICY_V1 } from './versions/v1';
 import { POLICY_V2 } from './versions/v2';
 import { POLICY_V3 } from './versions/v3';
 import { POLICY_V4 } from './versions/v4';
+import { POLICY_V5 } from './versions/v5';
 
 /** Every version that exists, by number. A new version is a new file added here, never an edit of an old one. */
 export const POLICY_VERSIONS: Record<number, unknown> = {
@@ -12,6 +13,7 @@ export const POLICY_VERSIONS: Record<number, unknown> = {
   2: POLICY_V2,
   3: POLICY_V3,
   4: POLICY_V4,
+  5: POLICY_V5,
 };
 
 /** `POLICY_VERSION` picks one; without it the newest is used. */

@@ -65,6 +65,7 @@ model Address {
 // A store belongs to one seller (for now) and lives at the link /<slug>. Products, carts and orders
 // get a storeId in the next tasks of PBI-59.
 model Store {
+  purchaseOrders PurchaseOrder[]
   id          String   @id @default(uuid())
   slug        String   @unique
   name        String
@@ -141,6 +142,7 @@ model Category {
 }
 
 model Product {
+  purchaseOrders PurchaseOrder[]
   id          String   @id @default(uuid())
   // The store that sells it. A SKU is unique inside a store, so two stores may use the same one.
   storeId     String
@@ -446,4 +448,30 @@ model Approval {
 
   @@unique([actorId, tool, idempotencyKey])
   @@index([actorId, status])
+}
+
+enum PurchaseOrderStatus {
+  OPEN
+  RECEIVED
+  CANCELLED
+}
+
+// A purchase order a seller made to restock one product (PBI-29). Orbit records it and counts what is on order;
+// it does not send it to a supplier. It is created through the seller assistant, after the seller approves it.
+model PurchaseOrder {
+  id          String              @id @default(uuid())
+  createdAt   DateTime            @default(now())
+  storeId     String
+  store       Store               @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  productId   String
+  product     Product             @relation(fields: [productId], references: [id], onDelete: Restrict)
+  quantity    Int
+  status      PurchaseOrderStatus @default(OPEN)
+  note        String?
+  // When the seller expects the goods, from the lead time they gave.
+  expectedAt  DateTime?
+  createdById String
+
+  @@index([storeId, status])
+  @@index([productId, status])
 }
