@@ -1,8 +1,11 @@
 import { NextResponse } from 'next/server';
 import { bffRequest, messageOf } from '@/lib/bff';
+import { limited } from '@/lib/rate-limit';
 
 /** Asks the BFF to send the reset e-mail. The browser only talks to this site, like the login and register pages. */
 export async function POST(request: Request) {
+  const tooMany = limited('forgotPassword', request);
+  if (tooMany) return tooMany;
   const body = (await request.json().catch(() => null)) as {
     email?: unknown;
   } | null;
