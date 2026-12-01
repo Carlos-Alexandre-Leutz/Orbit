@@ -6,6 +6,8 @@ import { ProductsService } from '../catalog/products.service';
 import { OrdersModule } from '../orders/orders.module';
 import { OrdersService } from '../orders/orders.service';
 import { createCustomerTools } from './customer-tools';
+import { MlClient } from '../ml/ml-client';
+import { createMlTools } from './ml-tools';
 import { createSellerTools } from './seller-tools';
 import { createStoreTools } from './store-tools';
 import { StoresModule } from '../stores/stores.module';
@@ -21,6 +23,8 @@ import { ToolRegistry } from './tool-registry';
 @Module({
   imports: [CatalogModule, CartModule, OrdersModule, StoresModule],
   providers: [
+    // Built by hand: its constructor takes the environment and `fetch`, which Nest cannot inject.
+    { provide: MlClient, useFactory: () => new MlClient() },
     {
       provide: ToolRegistry,
       inject: [
@@ -29,6 +33,7 @@ import { ToolRegistry } from './tool-registry';
         OrdersService,
         StoresService,
         PrismaService,
+        MlClient,
       ],
       useFactory: (
         products: ProductsService,
@@ -36,11 +41,13 @@ import { ToolRegistry } from './tool-registry';
         orders: OrdersService,
         stores: StoresService,
         prisma: PrismaService,
+        ml: MlClient,
       ) =>
         new ToolRegistry([
           ...createCustomerTools({ products, cart, orders }),
           ...createStoreTools({ products, stores }),
           ...createSellerTools({ products, stores, orders, prisma }),
+          ...createMlTools({ ml, prisma, stores }),
         ]),
     },
     {
