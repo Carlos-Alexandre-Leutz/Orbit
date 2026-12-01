@@ -6,6 +6,7 @@ import { adminPath } from './admin/admin-path';
 import { AuthModule } from './auth/auth.module';
 import { BillingModule } from './billing/billing.module';
 import { ApprovalsModule } from './approvals/approvals.module';
+import { ConnectorsModule } from './connectors/connectors.module';
 import { SellerModule } from './seller/seller.module';
 import { ConversationsModule } from './conversations/conversations.module';
 import { CartModule } from './cart/cart.module';
@@ -29,6 +30,7 @@ import { UsersModule } from './users/users.module';
     ImagesModule,
     CartModule,
     ApprovalsModule,
+    ConnectorsModule,
     SellerModule,
     ConversationsModule,
     OrdersModule,

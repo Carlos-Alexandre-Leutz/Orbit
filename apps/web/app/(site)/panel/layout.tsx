@@ -7,6 +7,7 @@ const LINKS = [
   { href: '/panel', label: 'Overview' },
   { href: '/panel/products', label: 'Products' },
   { href: '/panel/categories', label: 'Categories' },
+  { href: '/panel/import', label: 'Import products' },
   { href: '/panel/orders', label: 'Orders' },
   { href: '/panel/sales', label: 'Sales' },
   { href: '/panel/stock', label: 'Stock' },
