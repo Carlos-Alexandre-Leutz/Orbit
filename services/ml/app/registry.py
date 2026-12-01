@@ -72,6 +72,32 @@ class ModelStore:
         metadata = json.loads((folder / "metadata.json").read_text())
         return Stored(name, version, joblib.load(folder / "model.joblib"), metadata)
 
+    def promote(self, name: str, version: str, approved_by: str) -> dict[str, Any]:
+        """Makes a version the one the service uses. A person has to say who approved it."""
+        if not approved_by.strip():
+            raise ValueError("a promotion needs the name of the person who approved it")
+        if version not in self.versions(name):
+            raise ValueError(f"{name} has no version {version}")
+        pointer = {
+            "version": version,
+            "approved_by": approved_by.strip(),
+            "promoted_at": datetime.now(UTC).isoformat(),
+        }
+        (self.root / name / "production.json").write_text(json.dumps(pointer, indent=2))
+        return pointer
+
+    def production(self, name: str) -> Stored | None:
+        """The version a person promoted; none until the first promotion."""
+        path = self.root / name / "production.json"
+        if not path.is_file():
+            return None
+        version = json.loads(path.read_text())["version"]
+        return self.load(name, version) if version in self.versions(name) else None
+
+    def current(self, name: str) -> Stored | None:
+        """What the service serves: the promoted version, else the newest one."""
+        return self.production(name) or self.latest(name)
+
     def latest(self, name: str) -> Stored | None:
         versions = self.versions(name)
         return self.load(name, versions[-1]) if versions else None
