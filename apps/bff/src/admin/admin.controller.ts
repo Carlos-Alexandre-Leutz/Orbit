@@ -7,6 +7,7 @@ import {
   Post,
   Put,
   Query,
+  Res,
 } from '@nestjs/common';
 import { HttpService } from '@nestjs/axios';
 import { ApiExcludeController } from '@nestjs/swagger';
@@ -116,5 +117,38 @@ export class AdminController {
       `${BASE}/stores/${encodeURIComponent(slug)}/reactivate`,
       { authorization, body: {}, fallback: 'Could not reactivate the store' },
     );
+  }
+
+  @Get('audit')
+  audit(
+    @Query() query: Record<string, string>,
+    @Headers('authorization') authorization?: string,
+  ) {
+    return callStoreApi(this.http, 'get', `${BASE}/audit`, {
+      authorization,
+      query,
+      fallback: 'Could not load the audit trail',
+    });
+  }
+
+  /** The audit trail as a file; the store API sets the format and the name, and the BFF keeps them. */
+  @Get('audit/export')
+  async auditExport(
+    @Query() query: Record<string, string>,
+    @Res({ passthrough: true })
+    response: { setHeader(name: string, value: string): void },
+    @Headers('authorization') authorization?: string,
+  ) {
+    const csv = query.format === 'csv';
+    response.setHeader(
+      'Content-Disposition',
+      `attachment; filename="audit-trail.${csv ? 'csv' : 'json'}"`,
+    );
+    if (csv) response.setHeader('Content-Type', 'text/csv; charset=utf-8');
+    return callStoreApi(this.http, 'get', `${BASE}/audit/export`, {
+      authorization,
+      query,
+      fallback: 'Could not export the audit trail',
+    });
   }
 }
