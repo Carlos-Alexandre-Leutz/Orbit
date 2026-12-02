@@ -1,5 +1,7 @@
 'use client';
 
+import { ErrorAlert } from '@/components/AlertProvider';
+import { errorMessage } from '@/lib/error-messages';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { TEST_CARDS } from '@/lib/orders-shared';
@@ -41,7 +43,7 @@ export function SimulatedPaymentForm({
         message?: string;
       } | null;
       setError(
-        data?.message ?? 'The payment did not go through. Try another card.',
+        errorMessage(data, 'The payment did not go through. Try another card.'),
       );
     } catch {
       setError('The server is not reachable. Try again.');
@@ -76,11 +78,7 @@ export function SimulatedPaymentForm({
           </label>
         ))}
       </fieldset>
-      {error && (
-        <p role="alert" className="text-sm text-red-400">
-          {error}
-        </p>
-      )}
+      <ErrorAlert error={error} />
       <button
         type="submit"
         disabled={busy}

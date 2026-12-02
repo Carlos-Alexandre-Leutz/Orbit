@@ -13,6 +13,7 @@ const ALLOWED = new Set([
   'stores',
   'billing',
   'approvals',
+  'connectors',
   'seller',
   'conversations',
 ]);
