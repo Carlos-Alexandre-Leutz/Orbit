@@ -12,6 +12,7 @@ import { OrdersModule } from './orders/orders.module';
 import { PrismaModule } from './prisma/prisma.module';
 import { StoresModule } from './stores/stores.module';
 import { ImagesModule } from './images/images.module';
+import { ConnectorsModule } from './connectors/connectors.module';
 import { CustomersModule } from './customers/customers.module';
 import { DemoModule } from './demo/demo.module';
 import { AuditModule } from './audit/audit.module';
@@ -37,6 +38,7 @@ import { MemoryModule } from './memory/memory.module';
     ImagesModule,
     CustomersModule,
     DemoModule,
+    ConnectorsModule,
     AuditModule,
     CorrelationModule,
     LlmModule,
