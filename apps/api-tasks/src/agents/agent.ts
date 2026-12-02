@@ -42,6 +42,8 @@ export interface AgentResult {
   steps: number;
   costMicroUsd: number;
   approvalId?: string;
+  /** The prompt version that answered, such as `store-agent-v1`. */
+  promptVersion?: string;
 }
 
 export type Emit = (event: AgentEvent) => void;

@@ -25,3 +25,8 @@ jobs:
       - name: Test the ML service
         working-directory: services/ml
         run: pytest -q
+
+      # A change that makes a model worse than the recorded reference (or worse than its baseline) is blocked.
+      - name: Gate the models
+        working-directory: services/ml
+        run: python -m app.gate

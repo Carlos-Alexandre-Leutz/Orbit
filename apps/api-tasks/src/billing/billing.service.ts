@@ -10,6 +10,10 @@ import { PrismaService } from '../prisma/prisma.service';
 import { isValidMercadoPagoSignature } from '../payments/mercadopago-signature';
 import { InvalidSignatureError } from '../payments/payment-provider';
 import { PlansService } from '../admin/plans.service';
+import {
+  friendlyProviderMessage,
+  type ProviderErrorBody,
+} from '../errors/provider-errors';
 import { hasBilling, TRIAL_DAYS } from './billing-rules';
 
 const API = 'https://api.mercadopago.com';
@@ -62,8 +66,12 @@ export class BillingService {
     };
     if (!response.ok) {
       this.logger.warn(`Mercado Pago answered ${response.status} on ${path}`);
+      // The provider's own text may hold ids or internals: only a message a person can act on goes out.
       throw new ServiceUnavailableException(
-        data.message ?? 'The billing provider did not accept the request',
+        friendlyProviderMessage(
+          data as ProviderErrorBody,
+          'The billing provider did not accept the request. Check the card and try again.',
+        ),
       );
     }
     return data;

@@ -1,5 +1,6 @@
 'use client';
 
+import { ErrorAlert } from '@/components/AlertProvider';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { slugFromName } from '@/lib/slug';
@@ -209,11 +210,7 @@ export function StoreOnboarding({ origin }: { origin: string }) {
               {origin}/{link || 'your-store'}
             </span>
           </p>
-          {error && (
-            <p role="alert" className="text-sm text-red-400">
-              {error}
-            </p>
-          )}
+          <ErrorAlert error={error} />
           <div className="flex justify-between">
             <button
               type="button"
