@@ -1,5 +1,6 @@
 import { HttpException, HttpStatus, Injectable } from '@nestjs/common';
 import { Role } from '@prisma/client';
+import { MemoryFactsService } from '../../memory/memory-facts.service';
 import { DemoService } from '../../demo/demo.service';
 import { StoresService } from '../../stores/stores.service';
 import { AgentLoop } from '../agent-loop';
@@ -35,6 +36,7 @@ export class SellerChatService {
     private readonly stores: StoresService,
     private readonly loop: AgentLoop,
     private readonly demo: DemoService,
+    private readonly facts: MemoryFactsService,
   ) {}
 
   async ask(userId: string, request: SellerChatRequest) {
@@ -60,12 +62,14 @@ export class SellerChatService {
         );
       }
     }
+    const remembered = await this.facts.list(userId);
     const result = await this.loop.run({
       agent: SELLER_AGENT,
       actor: { id: userId, role: Role.SELLER },
       store: { id: store.id, slug: store.slug },
       message: request.message,
       history: request.history,
+      facts: remembered.map((f) => f.text),
     });
     return {
       message: result.message,

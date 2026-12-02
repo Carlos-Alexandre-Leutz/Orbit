@@ -8,6 +8,8 @@ import {
 import { ConversationStore } from './conversation-store';
 import { ConversationsController } from './conversations.controller';
 import { InMemoryConversationStore } from './in-memory-conversation-store';
+import { MemoryFactsController } from './memory-facts.controller';
+import { MemoryFactsService } from './memory-facts.service';
 import { MongoConversationStore } from './mongo-conversation-store';
 
 /** MongoDB when `MONGO_URL` is set; otherwise the process memory, which a restart empties. */
@@ -30,9 +32,10 @@ export function createConversationStore(
 
 @Global()
 @Module({
-  controllers: [ConversationsController],
+  controllers: [ConversationsController, MemoryFactsController],
   providers: [
     { provide: ConversationStore, useFactory: () => createConversationStore() },
+    MemoryFactsService,
     {
       provide: MEMORY_CONFIG,
       useFactory: (): MemoryConfig => ({
@@ -51,6 +54,6 @@ export function createConversationStore(
       ) => new ConversationMemory(store, llm, config),
     },
   ],
-  exports: [ConversationMemory],
+  exports: [ConversationMemory, MemoryFactsService],
 })
 export class MemoryModule {}

@@ -3,6 +3,7 @@ import { Role } from '@prisma/client';
 import { createCustomerTools } from '../tools/customer-tools';
 import { createMlTools } from '../tools/ml-tools';
 import { createKnowledgeTools } from '../tools/knowledge-tools';
+import { createMemoryTools } from '../tools/memory-tools';
 import { createRestockTools } from '../tools/restock-tools';
 import { createSellerTools } from '../tools/seller-tools';
 import { createStoreTools } from '../tools/store-tools';
@@ -24,6 +25,7 @@ const realTools = new ToolRegistry([
   ...createMlTools({ ml: {}, prisma: {}, stores: {} } as never),
   ...createRestockTools({ ml: {}, prisma: {}, stores: {} } as never),
   ...createKnowledgeTools({ knowledge: {}, stores: {} } as never),
+  ...createMemoryTools({ facts: {} } as never),
 ]);
 const lookup = (name: string) => realTools.get(name);
 const never = () => Promise.resolve(0);
@@ -33,6 +35,7 @@ const V2 = { POLICY_VERSION: '2' };
 const V3 = { POLICY_VERSION: '3' };
 const V4 = { POLICY_VERSION: '4' };
 const V5 = { POLICY_VERSION: '5' };
+const V6 = { POLICY_VERSION: '6' };
 
 describe('policy version 1 against the real tools', () => {
   it('is valid for the tools that exist', () => {
@@ -249,16 +252,54 @@ describe('policy version 5 against the real tools', () => {
 });
 
 describe('policy version 6 against the real tools', () => {
-  it('is valid and is the newest version', () => {
+  it('is valid', () => {
     expect(() => validatePolicy(POLICY_VERSIONS[6], lookup)).not.toThrow();
-    expect(loadPolicy(lookup, never).version).toBe(6);
+    expect(loadPolicy(lookup, never, V6).version).toBe(6);
   });
 
   it('lets a visitor and the seller search the knowledge, and nobody else', () => {
-    const policy = loadPolicy(lookup, never);
+    const policy = loadPolicy(lookup, never, V6);
     expect(policy.toolsOf(Role.CUSTOMER)).toContain('store.search_knowledge');
     expect(policy.toolsOf(Role.SELLER)).toContain('store.search_knowledge');
     expect(policy.toolsOf(Role.ADMIN)).toEqual([]);
+  });
+
+  it('never allows a role to use a tool the tool itself refuses it', () => {
+    const policy = loadPolicy(lookup, never, V6);
+    for (const role of Object.values(Role)) {
+      for (const name of policy.toolsOf(role)) {
+        expect(realTools.get(name)?.roles).toContain(role);
+      }
+    }
+  });
+});
+
+describe('policy version 7 against the real tools', () => {
+  it('is valid and is the newest version', () => {
+    expect(() => validatePolicy(POLICY_VERSIONS[7], lookup)).not.toThrow();
+    expect(loadPolicy(lookup, never).version).toBe(7);
+  });
+
+  it('gives the memory tools to the seller only, with approval on the two that change data', async () => {
+    const policy = loadPolicy(lookup, never);
+    expect(policy.toolsOf(Role.SELLER)).toEqual(
+      expect.arrayContaining([
+        'memory.list',
+        'memory.remember',
+        'memory.forget',
+      ]),
+    );
+    expect(
+      policy.toolsOf(Role.CUSTOMER).some((n) => n.startsWith('memory.')),
+    ).toBe(false);
+    for (const name of ['memory.remember', 'memory.forget']) {
+      expect(
+        await policy.check({
+          actor: { id: 'u', role: Role.SELLER },
+          tool: name,
+        }),
+      ).toMatchObject({ allowed: true, requiresApproval: true });
+    }
   });
 
   it('never allows a role to use a tool the tool itself refuses it', () => {

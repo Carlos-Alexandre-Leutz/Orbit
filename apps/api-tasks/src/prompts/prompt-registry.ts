@@ -4,6 +4,7 @@ import { v1 as seller1 } from './seller-agent/v1';
 import { v2 as seller2 } from './seller-agent/v2';
 import { v3 as seller3 } from './seller-agent/v3';
 import { v4 as seller4 } from './seller-agent/v4';
+import { v5 as seller5 } from './seller-agent/v5';
 import { v1 as store1 } from './store-agent/v1';
 import { v2 as store2 } from './store-agent/v2';
 import { v3 as store3 } from './store-agent/v3';
@@ -38,8 +39,14 @@ export const PROMPTS: Record<PromptName, PromptFamily> = {
     versions: { v1: store1, v2: store2, v3: store3 },
   },
   seller_agent: {
-    current: 'v4',
-    versions: { v1: seller1, v2: seller2, v3: seller3, v4: seller4 },
+    current: 'v5',
+    versions: {
+      v1: seller1,
+      v2: seller2,
+      v3: seller3,
+      v4: seller4,
+      v5: seller5,
+    },
   },
   router: { current: 'v1', versions: { v1: router1 } },
 };

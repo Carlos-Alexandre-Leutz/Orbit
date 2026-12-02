@@ -30,6 +30,9 @@ export const SELLER_AGENT: AgentDefinition = {
     'seller.create_purchase_order',
     'seller.list_purchase_orders',
     'store.search_knowledge',
+    'memory.list',
+    'memory.remember',
+    'memory.forget',
   ],
   instructions: prompt.text,
 };
