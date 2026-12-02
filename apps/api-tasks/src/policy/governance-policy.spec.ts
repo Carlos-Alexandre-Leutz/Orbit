@@ -2,6 +2,7 @@ import 'reflect-metadata';
 import { Role } from '@prisma/client';
 import { createCustomerTools } from '../tools/customer-tools';
 import { createMlTools } from '../tools/ml-tools';
+import { createRestockTools } from '../tools/restock-tools';
 import { createSellerTools } from '../tools/seller-tools';
 import { createStoreTools } from '../tools/store-tools';
 import { Tool } from '../tools/tool';
@@ -20,6 +21,7 @@ const realTools = new ToolRegistry([
     prisma: {},
   } as never),
   ...createMlTools({ ml: {}, prisma: {}, stores: {} } as never),
+  ...createRestockTools({ ml: {}, prisma: {}, stores: {} } as never),
 ]);
 const lookup = (name: string) => realTools.get(name);
 const never = () => Promise.resolve(0);
@@ -27,6 +29,7 @@ const never = () => Promise.resolve(0);
 const V1 = { POLICY_VERSION: '1' };
 const V2 = { POLICY_VERSION: '2' };
 const V3 = { POLICY_VERSION: '3' };
+const V4 = { POLICY_VERSION: '4' };
 
 describe('policy version 1 against the real tools', () => {
   it('is valid for the tools that exist', () => {
@@ -180,19 +183,56 @@ describe('policy version 3 against the real tools', () => {
 });
 
 describe('policy version 4 against the real tools', () => {
-  it('is valid and is the newest version', () => {
+  it('is valid', () => {
     expect(() => validatePolicy(POLICY_VERSIONS[4], lookup)).not.toThrow();
-    expect(loadPolicy(lookup, never).version).toBe(4);
+    expect(loadPolicy(lookup, never, V4).version).toBe(4);
   });
 
   it('gives a visitor the delivery estimate and the seller both ML tools', () => {
-    const policy = loadPolicy(lookup, never);
+    const policy = loadPolicy(lookup, never, V4);
     expect(policy.toolsOf(Role.CUSTOMER)).toContain('ml.estimate_delivery');
     expect(policy.toolsOf(Role.CUSTOMER)).not.toContain('ml.forecast_demand');
     expect(policy.toolsOf(Role.SELLER)).toEqual(
       expect.arrayContaining(['ml.forecast_demand', 'ml.estimate_delivery']),
     );
     expect(policy.toolsOf(Role.ADMIN)).toEqual([]);
+  });
+
+  it('never allows a role to use a tool the tool itself refuses it', () => {
+    const policy = loadPolicy(lookup, never, V4);
+    for (const role of Object.values(Role)) {
+      for (const name of policy.toolsOf(role)) {
+        expect(realTools.get(name)?.roles).toContain(role);
+      }
+    }
+  });
+});
+
+describe('policy version 5 against the real tools', () => {
+  it('is valid and is the newest version', () => {
+    expect(() => validatePolicy(POLICY_VERSIONS[5], lookup)).not.toThrow();
+    expect(loadPolicy(lookup, never).version).toBe(5);
+  });
+
+  it('gives the seller the restock tools, and makes a purchase order need approval', async () => {
+    const policy = loadPolicy(lookup, never);
+    expect(policy.toolsOf(Role.SELLER)).toEqual(
+      expect.arrayContaining([
+        'ml.recommend_restock',
+        'seller.list_purchase_orders',
+        'seller.create_purchase_order',
+      ]),
+    );
+    expect(policy.toolsOf(Role.CUSTOMER)).not.toContain('ml.recommend_restock');
+    expect(
+      realTools.get('seller.create_purchase_order')?.requiresApproval,
+    ).toBe(true);
+    expect(
+      await policy.check({
+        actor: { id: 'u1', role: Role.SELLER },
+        tool: 'seller.create_purchase_order',
+      }),
+    ).toMatchObject({ allowed: true, requiresApproval: true });
   });
 
   it('never allows a role to use a tool the tool itself refuses it', () => {

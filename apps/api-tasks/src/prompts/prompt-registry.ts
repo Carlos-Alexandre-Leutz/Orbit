@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import { v1 as router1 } from './router/v1';
 import { v1 as seller1 } from './seller-agent/v1';
 import { v2 as seller2 } from './seller-agent/v2';
+import { v3 as seller3 } from './seller-agent/v3';
 import { v1 as store1 } from './store-agent/v1';
 import { v2 as store2 } from './store-agent/v2';
 
@@ -31,7 +32,10 @@ export type PromptName = 'store_agent' | 'seller_agent' | 'router';
  */
 export const PROMPTS: Record<PromptName, PromptFamily> = {
   store_agent: { current: 'v2', versions: { v1: store1, v2: store2 } },
-  seller_agent: { current: 'v2', versions: { v1: seller1, v2: seller2 } },
+  seller_agent: {
+    current: 'v3',
+    versions: { v1: seller1, v2: seller2, v3: seller3 },
+  },
   router: { current: 'v1', versions: { v1: router1 } },
 };
 

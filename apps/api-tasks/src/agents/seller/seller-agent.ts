@@ -26,6 +26,9 @@ export const SELLER_AGENT: AgentDefinition = {
     'seller.cancel_order',
     'ml.forecast_demand',
     'ml.estimate_delivery',
+    'ml.recommend_restock',
+    'seller.create_purchase_order',
+    'seller.list_purchase_orders',
   ],
   instructions: prompt.text,
 };
