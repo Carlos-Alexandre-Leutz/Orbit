@@ -42,12 +42,17 @@ services:
     restart: always
     expose:
       - "8000"
+    volumes:
+      - ml_models:/srv/models
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
       interval: 5s
       timeout: 5s
       retries: 10
+      # The first start trains the models on the simulated data, which takes a few seconds.
+      start_period: 60s
 
 volumes:
   postgres_data:
   mongo_data:
+  ml_models:

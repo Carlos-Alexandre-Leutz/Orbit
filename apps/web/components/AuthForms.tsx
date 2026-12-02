@@ -1,5 +1,7 @@
 'use client';
 
+import { ErrorAlert } from '@/components/AlertProvider';
+import { errorMessage } from '@/lib/error-messages';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
@@ -17,7 +19,7 @@ async function send(path: string, body: object): Promise<string | null> {
     const data = (await response.json().catch(() => null)) as {
       message?: string;
     } | null;
-    return data?.message ?? 'Something went wrong. Try again.';
+    return errorMessage(data, 'Something went wrong. Try again.');
   } catch {
     return 'The server is not reachable. Try again.';
   }
@@ -86,11 +88,7 @@ export function LoginForm({
             onChange={(e) => setPassword(e.target.value)}
             required
           />
-          {error && (
-            <p role="alert" className="text-sm text-red-400">
-              {error}
-            </p>
-          )}
+          <ErrorAlert error={error} />
           <button
             type="submit"
             disabled={busy}
@@ -322,11 +320,7 @@ export function SellerSignUpForm() {
             values={values}
             set={(k, v) => setValues((o) => ({ ...o, [k]: v }))}
           />
-          {error && (
-            <p role="alert" className="text-sm text-red-400">
-              {error}
-            </p>
-          )}
+          <ErrorAlert error={error} />
           <p className="text-xs text-gray-400">
             By creating an account you agree to the{' '}
             <Link href="/terms" className="underline">

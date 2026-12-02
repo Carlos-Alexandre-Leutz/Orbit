@@ -18,12 +18,44 @@ export interface ExecutionTrace {
 /** The port: where traces go. Saving must never fail the request that made the trace. */
 export abstract class TraceStore {
   abstract save(trace: ExecutionTrace): Promise<void>;
+  /** The trace of one request, or null when it was not kept (or expired). */
+  abstract find(correlationId: string): Promise<ExecutionTrace | null>;
+  /** The latest traces, newest first. */
+  abstract recent(limit: number): Promise<ExecutionTrace[]>;
 }
 
 /** Used when no MongoDB is configured: traces are dropped. */
 export class NoopTraceStore extends TraceStore {
   save(): Promise<void> {
     return Promise.resolve();
+  }
+  find(): Promise<ExecutionTrace | null> {
+    return Promise.resolve(null);
+  }
+  recent(): Promise<ExecutionTrace[]> {
+    return Promise.resolve([]);
+  }
+}
+
+/** Keeps traces in the process: for tests, and for looking at the execution view without a MongoDB. */
+export class InMemoryTraceStore extends TraceStore {
+  readonly traces: ExecutionTrace[] = [];
+
+  save(trace: ExecutionTrace): Promise<void> {
+    this.traces.push(trace);
+    return Promise.resolve();
+  }
+  find(correlationId: string): Promise<ExecutionTrace | null> {
+    return Promise.resolve(
+      this.traces.find((t) => t.correlationId === correlationId) ?? null,
+    );
+  }
+  recent(limit: number): Promise<ExecutionTrace[]> {
+    return Promise.resolve(
+      [...this.traces]
+        .sort((a, b) => b.startedAt.getTime() - a.startedAt.getTime())
+        .slice(0, limit),
+    );
   }
 }
 
@@ -75,6 +107,27 @@ export class MongoTraceStore extends TraceStore implements OnModuleDestroy {
         `Could not save trace ${trace.correlationId}: ${(error as Error).message}`,
       );
     }
+  }
+
+  async find(correlationId: string): Promise<ExecutionTrace | null> {
+    const found = await (await this.open()).findOne({ correlationId });
+    if (!found) return null;
+    const { _id, ...trace } = found as ExecutionTrace & { _id?: unknown };
+    void _id;
+    return trace;
+  }
+
+  async recent(limit: number): Promise<ExecutionTrace[]> {
+    const rows = await (await this.open())
+      .find({})
+      .sort({ startedAt: -1 })
+      .limit(limit)
+      .toArray();
+    return rows.map((row) => {
+      const { _id, ...trace } = row as ExecutionTrace & { _id?: unknown };
+      void _id;
+      return trace;
+    });
   }
 
   async onModuleDestroy() {
