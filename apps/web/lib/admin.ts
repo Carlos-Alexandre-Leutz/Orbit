@@ -82,6 +82,48 @@ export function money(cents: number, currency: string): string {
   );
 }
 
+export interface AuditEntryRow {
+  id: string;
+  occurredAt: string;
+  actorId: string | null;
+  actorRole: string | null;
+  tool: string;
+  outcome: string;
+  approverId: string | null;
+  agent: string | null;
+  correlationId: string | null;
+  parameters: unknown;
+  result: unknown;
+}
+
+export interface AuditFilters {
+  orderId?: string;
+  userId?: string;
+  tool?: string;
+  from?: string;
+  to?: string;
+  after?: string;
+}
+
+/** The query string for the audit page and its export: only the filters that have a value. */
+export function auditQuery(
+  filters: AuditFilters,
+  extra: Record<string, string> = {},
+): string {
+  const params = new URLSearchParams();
+  for (const [key, value] of Object.entries({ ...filters, ...extra })) {
+    if (value) params.set(key, value);
+  }
+  const text = params.toString();
+  return text ? `?${text}` : '';
+}
+
+export async function getAdminAudit(filters: AuditFilters) {
+  return admin<{ items: AuditEntryRow[]; next: string | null }>(
+    `/audit${auditQuery(filters)}`,
+  );
+}
+
 export interface TraceSummary {
   correlationId: string;
   method: string;
