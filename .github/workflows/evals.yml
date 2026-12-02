@@ -49,4 +49,5 @@ jobs:
 
       - name: Say that the live evals did not run
         if: env.GEMINI_API_KEY == ''
-        run: echo "The live evals did not run: the repository has no GEMINI_API_KEY secret. Nothing was measured about the model." | tee -a "$GITHUB_STEP_SUMMARY"
+        run: |
+          echo "The live evals did not run, because the repository has no GEMINI_API_KEY secret. Nothing was measured about the model." | tee -a "$GITHUB_STEP_SUMMARY"
