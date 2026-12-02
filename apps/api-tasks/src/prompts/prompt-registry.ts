@@ -5,7 +5,6 @@ import { v2 as seller2 } from './seller-agent/v2';
 import { v3 as seller3 } from './seller-agent/v3';
 import { v4 as seller4 } from './seller-agent/v4';
 import { v5 as seller5 } from './seller-agent/v5';
-import { v5 as seller5 } from './seller-agent/v5';
 import { v1 as store1 } from './store-agent/v1';
 import { v2 as store2 } from './store-agent/v2';
 import { v3 as store3 } from './store-agent/v3';
