@@ -27,7 +27,7 @@ export async function StoreHeader({ store }: { store: Store }) {
   return (
     <header className="sticky top-0 z-30 border-b border-gray-700 bg-white">
       {isOwner && (
-        <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 bg-gray-900 px-4 py-2 text-sm text-white">
+        <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 bg-[#111827] px-4 py-2 text-sm text-white">
           <span>You are viewing your store.</span>
           <Link href="/panel" className="font-semibold underline">
             Back to your panel
