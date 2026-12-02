@@ -14,7 +14,6 @@
 |---|---|---|
 | Demos vivas ao mesmo tempo | 200 (`DEMO_MAX_ACTIVE`) | API: recusa com 503 "The demo is full" |
 | Demos iniciadas por minuto, todos juntos | 20 (`DEMO_PER_MINUTE`) | API: recusa com 429 |
-| Demos por endereço | 3 por hora | Servidor do site (o endereço de quem visita só aparece lá) |
 | Perguntas ao assistente por demo | 15 por hora (`DEMO_CHAT_PER_HOUR`) | API |
 | **Orçamento diário do modelo** | US$ 2 (`DEMO_DAILY_BUDGET_MICRO_USD`) | API: quando o custo de modelo do dia (UTC) chega nele, uma demo não pergunta mais até o dia seguinte |
 
@@ -26,7 +25,8 @@ Uma vez por hora (`DEMO_CLEANUP_HOURS`, `0` desliga) um job apaga as demos venci
 
 ## Limites desta entrega
 
-- **O endereço por demo vale no servidor do site e confia no `X-Forwarded-For` da plataforma**, e fica na memória de um servidor; quem forja o cabeçalho passa. Os limites globais (demos vivas e por minuto) da API valem para todos.
-- Nunca se viu a tela no navegador (o botão, o aviso, o painel da demo), e o job de limpeza nunca rodou contra um PostgreSQL de verdade.
+- **Não há limite por endereço.** Cada navegador tem uma demo só: quem clica de novo no botão volta para a loja que já tem (pelo cookie da sessão), sem criar outra. Quem apaga os cookies ganha uma loja nova; o que segura o abuso são os limites globais da API (demos vivas e por minuto).
+- A demo foi vista num navegador só no desenvolvimento local (2026-12-02): o botão, a tela de progresso, a loja com imagens, o painel e uma pergunta ao assistente com o Gemini real. Não foi vista no QA, e o job de limpeza nunca rodou contra um PostgreSQL de verdade.
+- Imagens da demo: logo, banner e fotos dos produtos são PNGs desenhados pelo código (gradientes e círculos), não fotos de verdade.
 - O orçamento é global e em dólares de modelo; sem a chave do Gemini nada é gasto, então ele nunca foi exercitado.
-- Um visitante que fecha a aba perde o acesso (o cookie vale a duração da demo, mas não há como voltar a ela depois de sair).
+- O cookie vale a duração da demo: quem fecha a aba volta à mesma loja pelo botão, mas quem apaga os cookies ou troca de navegador a perde.

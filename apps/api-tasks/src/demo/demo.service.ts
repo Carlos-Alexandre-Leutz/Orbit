@@ -12,6 +12,7 @@ import { randomBytes, randomUUID } from 'node:crypto';
 import { PrismaService } from '../prisma/prisma.service';
 import { toPublicUser } from '../users/public-user';
 import { DEMO_CATEGORIES, DEMO_PRODUCTS, demoOrders } from './demo-data';
+import { demoPictures } from './demo-images';
 
 const DAY = 86_400_000;
 
@@ -78,6 +79,8 @@ export class DemoService {
         },
       });
       const slug = `demo-${randomBytes(4).toString('hex')}`;
+      const logoId = randomUUID();
+      const bannerId = randomUUID();
       const store = await tx.store.create({
         data: {
           ownerId: user.id,
@@ -87,6 +90,8 @@ export class DemoService {
           description:
             'This store, its products and its orders are invented for the demo. It disappears when the demo ends.',
           published: true,
+          logoImageId: logoId,
+          bannerImageIds: [bannerId],
           shippingFlatCents: 1500,
           freeShippingOverCents: 20000,
           pickupEnabled: true,
@@ -102,6 +107,24 @@ export class DemoService {
           return { ...c, id, storeId: store.id };
         }),
       });
+      // The pictures are drawn once per process (see demo-images.ts); each store gets its own rows of them.
+      const { logo, banner, products: pictures } = demoPictures();
+      const images: Prisma.ImageCreateManyInput[] = [
+        {
+          id: logoId,
+          storeId: store.id,
+          contentType: 'image/png',
+          size: logo.length,
+          data: logo,
+        },
+        {
+          id: bannerId,
+          storeId: store.id,
+          contentType: 'image/png',
+          size: banner.length,
+          data: banner,
+        },
+      ];
       const products = new Map<
         string,
         { id: string; name: string; priceCents: number }
@@ -109,6 +132,15 @@ export class DemoService {
       await tx.product.createMany({
         data: DEMO_PRODUCTS.map((p) => {
           const id = randomUUID();
+          const imageId = randomUUID();
+          const picture = pictures[p.category];
+          images.push({
+            id: imageId,
+            storeId: store.id,
+            contentType: 'image/png',
+            size: picture.length,
+            data: picture,
+          });
           products.set(p.sku, { id, name: p.name, priceCents: p.priceCents });
           return {
             id,
@@ -119,9 +151,11 @@ export class DemoService {
             priceCents: p.priceCents,
             stock: p.stock,
             categoryId: categories.get(p.category)!,
+            imageIds: [imageId],
           };
         }),
       });
+      await tx.image.createMany({ data: images });
       const orders: Prisma.OrderCreateManyInput[] = [];
       const items: Prisma.OrderItemCreateManyInput[] = [];
       for (const order of demoOrders()) {

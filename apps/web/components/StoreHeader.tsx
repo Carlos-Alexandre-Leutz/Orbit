@@ -21,9 +21,25 @@ export async function StoreHeader({ store }: { store: Store }) {
   const base = `/${store.slug}`;
   const offer = announcementFor(store, formatPrice);
   const first = (user?.name || user?.email || '').split(/[ @]/)[0];
+  // The owner looking at their own storefront (a demo visitor included) gets a way back to the settings.
+  const isOwner = user?.role === 'SELLER' && user.store?.slug === store.slug;
 
   return (
     <header className="sticky top-0 z-30 border-b border-gray-700 bg-white">
+      {isOwner && (
+        <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 bg-gray-900 px-4 py-2 text-sm text-white">
+          <span>You are viewing your store.</span>
+          <Link href="/panel" className="font-semibold underline">
+            Back to your panel
+          </Link>
+          <Link href="/panel/settings" className="underline">
+            Store settings
+          </Link>
+          <Link href="/panel/products" className="underline">
+            Products
+          </Link>
+        </div>
+      )}
       {offer && (
         <p
           className="px-4 py-1.5 text-center text-xs font-medium sm:text-sm"

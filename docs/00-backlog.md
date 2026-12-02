@@ -325,6 +325,9 @@ main        ← production (only receives releases from staging)
 - T: Add per-visitor and per-IP limits and a daily LLM budget
 - T: Expire and delete anonymous users
 - T: Return a returning visitor to their live demo and show a full-screen progress screen while a new demo store is built
+- T: Remove the per-address demo limit so each browser keeps one demo store
+- T: Draw pictures for the demo store (logo, banner and product photos)
+- T: Show the store owner a bar to go back to the panel on their own storefront
 
 ## E10. MCP [cut]
 

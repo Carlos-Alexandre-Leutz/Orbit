@@ -80,6 +80,11 @@ function build(over: Partial<DemoLimits> = {}, active = 0) {
       }),
       delete: jest.fn().mockResolvedValue({}),
     },
+    image: {
+      createMany: jest.fn(({ data }: { data: unknown[] }) =>
+        Promise.resolve({ count: data.length }),
+      ),
+    },
     category: {
       createMany: jest.fn(({ data }: { data: { slug: string }[] }) => {
         created.categories += data.length;
