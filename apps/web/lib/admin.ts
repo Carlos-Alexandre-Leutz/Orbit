@@ -123,3 +123,50 @@ export async function getAdminAudit(filters: AuditFilters) {
     `/audit${auditQuery(filters)}`,
   );
 }
+
+export interface TraceSummary {
+  correlationId: string;
+  method: string;
+  route: string;
+  status: number;
+  durationMs: number;
+  startedAt: string;
+  steps: number;
+}
+
+export interface ViewEntry {
+  at: string;
+  kind: 'request' | 'step' | 'tool' | 'model';
+  title: string;
+  outcome?: string;
+  durationMs?: number;
+  detail: Record<string, unknown>;
+}
+
+export interface ExecutionView {
+  correlationId: string;
+  request: {
+    method: string;
+    route: string;
+    status: number;
+    durationMs: number;
+    startedAt: string;
+    error?: string;
+  } | null;
+  entries: ViewEntry[];
+  totals: {
+    toolCalls: number;
+    modelCalls: number;
+    inputTokens: number;
+    outputTokens: number;
+    costMicroUsd: number;
+    modelLatencyMs: number;
+  };
+}
+
+export const getAdminTraces = () => admin<TraceSummary[]>('/traces');
+export const getAdminTrace = (correlationId: string) =>
+  admin<ExecutionView>(`/traces/${encodeURIComponent(correlationId)}`);
+
+/** Cost in dollars from millionths of a dollar. */
+export const dollars = (micro: number) => `$${(micro / 1_000_000).toFixed(4)}`;

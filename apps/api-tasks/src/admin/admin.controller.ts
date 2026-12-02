@@ -2,6 +2,7 @@ import {
   Body,
   Controller,
   Get,
+  NotFoundException,
   Param,
   Post,
   Put,
@@ -16,6 +17,7 @@ import { toCsv } from '../audit/audit-export';
 import { AuditQueryService } from '../audit/audit-query.service';
 import { AuditService } from '../audit/audit.service';
 import { Auth } from '../auth/roles.decorator';
+import { ExecutionViewService } from '../observability/execution-view.service';
 import { adminPath } from './admin-path';
 import { AdminService } from './admin.service';
 import {
@@ -32,6 +34,7 @@ export class AdminController {
     private readonly admin: AdminService,
     private readonly auditQuery: AuditQueryService,
     private readonly audit: AuditService,
+    private readonly executions: ExecutionViewService,
   ) {}
 
   @Get('overview')
@@ -137,5 +140,19 @@ export class AdminController {
       return toCsv(rows);
     }
     return rows;
+  }
+
+  /** The latest requests whose trace was kept. */
+  @Get('traces')
+  traces(@Query('limit') limit?: string) {
+    return this.executions.recent(Number(limit) || 50);
+  }
+
+  /** One execution, step by step: the request, the model calls, the tool calls and the totals. */
+  @Get('traces/:correlationId')
+  async trace(@Param('correlationId') correlationId: string) {
+    const view = await this.executions.build(correlationId);
+    if (!view) throw new NotFoundException('No trace for this id');
+    return view;
   }
 }
