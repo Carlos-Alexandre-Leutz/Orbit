@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { bffRequest, messageOf } from './bff';
+import { limited } from './rate-limit';
 import { SESSION_COOKIE, sessionCookieOptions, tokenMaxAge } from './session';
 
 interface SessionBody {
@@ -12,6 +13,11 @@ export async function startSession(
   path: '/auth/login' | '/auth/register',
   request: Request,
 ) {
+  const tooMany = limited(
+    path === '/auth/login' ? 'login' : 'register',
+    request,
+  );
+  if (tooMany) return tooMany;
   const body = (await request.json().catch(() => null)) as Record<
     string,
     unknown
