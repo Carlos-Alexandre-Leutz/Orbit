@@ -34,6 +34,10 @@ export const SELLER_AGENT: AgentDefinition = {
     'memory.remember',
     'memory.forget',
     'agent.handoff_analysis',
+    'workflow.run_now',
+    'automation.list',
+    'automation.schedule',
+    'automation.cancel',
   ],
   instructions: prompt.text,
 };

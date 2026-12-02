@@ -24,6 +24,7 @@ import { RouterModule } from './agents/router/router.module';
 import { AgentsModule } from './agents/agents.module';
 import { KnowledgeModule } from './knowledge/knowledge.module';
 import { MemoryModule } from './memory/memory.module';
+import { WorkflowsModule } from './workflows/workflows.module';
 import { PrivacyModule } from './privacy/privacy.module';
 
 @Module({
@@ -49,6 +50,7 @@ import { PrivacyModule } from './privacy/privacy.module';
     RouterModule,
     KnowledgeModule,
     MemoryModule,
+    WorkflowsModule,
     AgentsModule,
     PrivacyModule,
   ],

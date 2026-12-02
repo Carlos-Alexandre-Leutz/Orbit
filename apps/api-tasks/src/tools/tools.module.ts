@@ -13,6 +13,7 @@ import { MemoryFactsService } from '../memory/memory-facts.service';
 import { createHandoffTools, HandoffPort } from './handoff-tools';
 import { createKnowledgeTools } from './knowledge-tools';
 import { createMemoryTools } from './memory-tools';
+import { createWorkflowTools, WorkflowPort } from './workflow-tools';
 import { createRestockTools } from './restock-tools';
 import { createSellerTools } from './seller-tools';
 import { createStoreTools } from './store-tools';
@@ -31,6 +32,8 @@ import { ToolRegistry } from './tool-registry';
   providers: [
     // The agents module plugs the analyst into this when the application starts.
     HandoffPort,
+    // The workflows module plugs the workflow service into this.
+    WorkflowPort,
     // Built by hand: its constructor takes the environment and `fetch`, which Nest cannot inject.
     { provide: MlClient, useFactory: () => new MlClient() },
     {
@@ -45,6 +48,7 @@ import { ToolRegistry } from './tool-registry';
         KnowledgeService,
         MemoryFactsService,
         HandoffPort,
+        WorkflowPort,
       ],
       useFactory: (
         products: ProductsService,
@@ -56,6 +60,7 @@ import { ToolRegistry } from './tool-registry';
         knowledge: KnowledgeService,
         facts: MemoryFactsService,
         port: HandoffPort,
+        workflowPort: WorkflowPort,
       ) =>
         new ToolRegistry([
           ...createCustomerTools({ products, cart, orders }),
@@ -66,6 +71,7 @@ import { ToolRegistry } from './tool-registry';
           ...createKnowledgeTools({ knowledge, stores }),
           ...createMemoryTools({ facts }),
           ...createHandoffTools({ port, stores }),
+          ...createWorkflowTools({ port: workflowPort, prisma }),
         ]),
     },
     {
@@ -88,6 +94,12 @@ import { ToolRegistry } from './tool-registry';
     },
     ToolExecutor,
   ],
-  exports: [ToolExecutor, ToolRegistry, GovernancePolicy, HandoffPort],
+  exports: [
+    ToolExecutor,
+    ToolRegistry,
+    GovernancePolicy,
+    HandoffPort,
+    WorkflowPort,
+  ],
 })
 export class ToolsModule {}

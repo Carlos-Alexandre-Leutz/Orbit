@@ -6,6 +6,7 @@ import {
   askSeller,
   decideApproval,
   loadApproval,
+  loadPendingApprovals,
   type PendingApproval,
   type StoreChatMessage,
 } from '@/lib/seller-chat';
@@ -31,6 +32,32 @@ export function SellerChat() {
   useEffect(() => {
     end.current?.scrollIntoView({ block: 'end' });
   }, [entries, busy, open]);
+
+  // Something may be waiting that the chat did not propose, such as a scheduled report: show it when the chat opens.
+  useEffect(() => {
+    if (!open) return;
+    let cancelled = false;
+    void loadPendingApprovals().then((pending) => {
+      if (cancelled || pending.length === 0) return;
+      setEntries((now) => {
+        const known = new Set(now.map((e) => e.approval?.id));
+        const fresh = pending.filter((a) => !known.has(a.id));
+        return fresh.length === 0
+          ? now
+          : [
+              ...now,
+              ...fresh.map((approval) => ({
+                role: 'assistant' as const,
+                content: 'This is waiting for your approval.',
+                approval,
+              })),
+            ];
+      });
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [open]);
 
   async function send(event: FormEvent) {
     event.preventDefault();

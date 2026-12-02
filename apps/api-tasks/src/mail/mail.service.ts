@@ -81,4 +81,18 @@ export class MailService {
       `,
     });
   }
+
+  /** A plain message to a person, such as a report the seller approved. The HTML is the text, escaped. */
+  async sendText(to: string, subject: string, text: string) {
+    const escaped = text.replace(
+      /[&<>]/g,
+      (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]!,
+    );
+    await this.transport.send({
+      to,
+      subject,
+      text,
+      html: `<pre style="font-family:inherit">${escaped}</pre>`,
+    });
+  }
 }

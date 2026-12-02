@@ -22,6 +22,8 @@ enum Role {
 }
 
 model User {
+  workflowRuns WorkflowRun[]
+  automations  Automation[]
   memoryFacts MemoryFact[]
   id                   String    @id @default(uuid())
   email                String    @unique
@@ -515,4 +517,54 @@ model MemoryFact {
   agent     String?
 
   @@index([userId, createdAt])
+}
+
+enum WorkflowStatus {
+  RUNNING
+  WAITING_APPROVAL
+  COMPLETED
+  FAILED
+  CANCELLED
+}
+
+// One run of a workflow (PBI-35): the steps it went through and what each produced, so a run that stops (for an
+// approval, or after a crash) can be seen and never starts over. `state` holds the output of each step by name.
+model WorkflowRun {
+  id          String         @id @default(uuid())
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+  userId      String
+  user        User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  storeId     String
+  // weekly_report or daily_digest
+  kind        String
+  // manual (asked in the chat) or schedule (an automation)
+  trigger     String
+  status      WorkflowStatus @default(RUNNING)
+  currentStep String?
+  state       Json           @default("{}")
+  approvalId  String?
+  error       String?
+
+  @@index([userId, createdAt])
+}
+
+// A workflow the seller asked to run on a schedule (PBI-35). The scheduler starts it when `nextRunAt` passes; the
+// run then waits for the seller's approval before anything is sent.
+model Automation {
+  id        String   @id @default(uuid())
+  createdAt DateTime @default(now())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  storeId   String
+  kind      String
+  // Day of the week (0 is Sunday, 1 Monday...) and the hour (UTC) it runs; the weekday is null for a daily one.
+  weekday   Int?
+  hour      Int
+  enabled   Boolean  @default(true)
+  lastRunAt DateTime?
+  nextRunAt DateTime
+
+  @@index([enabled, nextRunAt])
+  @@index([userId])
 }

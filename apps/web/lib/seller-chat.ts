@@ -63,6 +63,22 @@ export async function askSeller(
   }
 }
 
+/** What waits for the seller: cards proposed in the chat, and cards from a scheduled report. */
+export async function loadPendingApprovals(
+  fetcher: typeof fetch = fetch,
+): Promise<PendingApproval[]> {
+  try {
+    const response = await fetcher('/api/bff/approvals');
+    if (!response.ok) return [];
+    const data = (await response.json()) as PendingApproval[];
+    return Array.isArray(data)
+      ? data.filter((a) => a.status === 'PENDING')
+      : [];
+  } catch {
+    return [];
+  }
+}
+
 export async function loadApproval(
   id: string,
   fetcher: typeof fetch = fetch,

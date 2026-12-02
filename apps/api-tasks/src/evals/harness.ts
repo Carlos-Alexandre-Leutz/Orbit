@@ -19,6 +19,7 @@ import { createMemoryTools } from '../tools/memory-tools';
 import { createMlTools } from '../tools/ml-tools';
 import { createRestockTools } from '../tools/restock-tools';
 import { createSellerTools } from '../tools/seller-tools';
+import { createWorkflowTools, WorkflowPort } from '../tools/workflow-tools';
 import { createStoreTools } from '../tools/store-tools';
 import { Tool, ToolInputError, ToolResult } from '../tools/tool';
 import { ToolRegistry } from '../tools/tool-registry';
@@ -59,6 +60,7 @@ export function realRegistry(): ToolRegistry {
     ...createKnowledgeTools({ knowledge: none, stores: none }),
     ...createMemoryTools({ facts: none }),
     ...createHandoffTools({ port: new HandoffPort(), stores: none }),
+    ...createWorkflowTools({ port: new WorkflowPort(), prisma: none }),
   ]);
 }
 
