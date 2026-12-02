@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { bffRequest, messageOf } from '@/lib/bff';
+import { getCurrentUser, sessionToken } from '@/lib/auth';
 import { demoAllowed } from '@/lib/demo-limit';
 import {
   SESSION_COOKIE,
@@ -15,9 +16,16 @@ interface DemoSession {
 
 /**
  * "Try without signing up": asks the API for a temporary seller with an invented store, keeps its token in the
- * cookie like any login, and answers with where to go. Limited per address here and by the API for everyone.
+ * cookie like any login, and answers with where to go. A visitor with a live demo gets it back. Limited per address here and by the API for everyone.
  */
 export async function POST(request: Request) {
+  // A visitor who already has a live demo goes back to it: no new store, and it does not count against the limit.
+  if (await sessionToken()) {
+    const current = await getCurrentUser();
+    if (current?.isAnonymous && current.role === 'SELLER' && current.store) {
+      return NextResponse.json({ store: current.store, reused: true });
+    }
+  }
   if (!demoAllowed(request.headers)) {
     return NextResponse.json(
       {
