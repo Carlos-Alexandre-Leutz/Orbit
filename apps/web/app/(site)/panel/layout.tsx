@@ -46,7 +46,20 @@ export default async function PanelLayout({
     );
   }
   return (
-    <div className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-4 px-4 py-6 md:flex-row">
+    <div className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-4 px-4 py-6 md:flex-row md:flex-wrap">
+      {user.isAnonymous && (
+        <p
+          role="status"
+          className="w-full rounded border border-amber-600 bg-amber-950 px-3 py-2 text-sm text-amber-200"
+        >
+          You are in a demo: this store and its orders are invented, and they
+          are deleted when the demo ends (within a day).{' '}
+          <Link href="/sell" className="underline">
+            Create a real store
+          </Link>
+          .
+        </p>
+      )}
       <aside className="md:w-52 md:shrink-0">
         <p className="mb-3 text-sm text-gray-400">
           {user.store?.name ?? 'Your store'}
