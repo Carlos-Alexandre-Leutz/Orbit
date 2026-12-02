@@ -324,6 +324,7 @@ main        ← production (only receives releases from staging)
 - T: Add a demo seller with fictional data
 - T: Add per-visitor and per-IP limits and a daily LLM budget
 - T: Expire and delete anonymous users
+- T: Return a returning visitor to their live demo and show a full-screen progress screen while a new demo store is built
 
 ## E10. MCP [cut]
 

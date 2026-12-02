@@ -6,6 +6,7 @@ import {
   ServiceUnavailableException,
 } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
+import { Prisma } from '@prisma/client';
 import * as bcrypt from 'bcrypt';
 import { randomBytes, randomUUID } from 'node:crypto';
 import { PrismaService } from '../prisma/prisma.service';
@@ -13,6 +14,9 @@ import { toPublicUser } from '../users/public-user';
 import { DEMO_CATEGORIES, DEMO_PRODUCTS, demoOrders } from './demo-data';
 
 const DAY = 86_400_000;
+
+/** Room for a remote database: the default of 5 seconds is too short for the first demo on a cold connection. */
+const TRANSACTION = { maxWait: 10_000, timeout: 30_000 };
 
 export interface DemoLimits {
   /** How many demo accounts may exist at once. */
@@ -88,20 +92,26 @@ export class DemoService {
           pickupEnabled: true,
         },
       });
+      // One insert per table, with the ids made here, instead of one query per row: the demo has about a
+      // hundred rows and each query is a round trip to the database.
       const categories = new Map<string, string>();
-      for (const c of DEMO_CATEGORIES) {
-        const row = await tx.category.create({
-          data: { ...c, storeId: store.id },
-        });
-        categories.set(c.slug, row.id);
-      }
+      await tx.category.createMany({
+        data: DEMO_CATEGORIES.map((c) => {
+          const id = randomUUID();
+          categories.set(c.slug, id);
+          return { ...c, id, storeId: store.id };
+        }),
+      });
       const products = new Map<
         string,
         { id: string; name: string; priceCents: number }
       >();
-      for (const p of DEMO_PRODUCTS) {
-        const row = await tx.product.create({
-          data: {
+      await tx.product.createMany({
+        data: DEMO_PRODUCTS.map((p) => {
+          const id = randomUUID();
+          products.set(p.sku, { id, name: p.name, priceCents: p.priceCents });
+          return {
+            id,
             storeId: store.id,
             sku: p.sku,
             name: p.name,
@@ -109,11 +119,13 @@ export class DemoService {
             priceCents: p.priceCents,
             stock: p.stock,
             categoryId: categories.get(p.category)!,
-          },
-        });
-        products.set(p.sku, row);
-      }
+          };
+        }),
+      });
+      const orders: Prisma.OrderCreateManyInput[] = [];
+      const items: Prisma.OrderItemCreateManyInput[] = [];
       for (const order of demoOrders()) {
+        const orderId = randomUUID();
         const paidAt = new Date(this.now() - order.daysAgo * DAY);
         const lines = order.items.map((i) => ({
           ...i,
@@ -123,36 +135,38 @@ export class DemoService {
           (s, l) => s + l.product.priceCents * l.quantity,
           0,
         );
-        await tx.order.create({
-          data: {
-            userId: user.id,
-            storeId: store.id,
-            status: order.status,
-            totalCents: total + 1500,
-            shippingCents: 1500,
-            deliveryMethod: 'SHIPPING',
-            paidAt,
-            shippedAt:
-              order.status === 'PAID' ? null : new Date(paidAt.getTime() + DAY),
-            deliveredAt:
-              order.status === 'DELIVERED'
-                ? new Date(paidAt.getTime() + 4 * DAY)
-                : null,
-            createdAt: paidAt,
-            items: {
-              create: lines.map((l) => ({
-                productId: l.product.id,
-                sku: l.sku,
-                name: l.product.name,
-                priceCents: l.product.priceCents,
-                quantity: l.quantity,
-              })),
-            },
-          },
+        orders.push({
+          id: orderId,
+          userId: user.id,
+          storeId: store.id,
+          status: order.status,
+          totalCents: total + 1500,
+          shippingCents: 1500,
+          deliveryMethod: 'SHIPPING',
+          paidAt,
+          shippedAt:
+            order.status === 'PAID' ? null : new Date(paidAt.getTime() + DAY),
+          deliveredAt:
+            order.status === 'DELIVERED'
+              ? new Date(paidAt.getTime() + 4 * DAY)
+              : null,
+          createdAt: paidAt,
         });
+        for (const l of lines) {
+          items.push({
+            orderId,
+            productId: l.product.id,
+            sku: l.sku,
+            name: l.product.name,
+            priceCents: l.product.priceCents,
+            quantity: l.quantity,
+          });
+        }
       }
+      await tx.order.createMany({ data: orders });
+      await tx.orderItem.createMany({ data: items });
       return { user, store };
-    });
+    }, TRANSACTION);
 
     const accessToken = await this.jwt.signAsync(
       { sub: user.id, role: user.role },
