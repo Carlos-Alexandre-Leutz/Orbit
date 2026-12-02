@@ -451,6 +451,15 @@ The basic online-store platform that the agent work sits on: sellers sign up and
 - T: Add the assistant to the panel with approval cards in the chat
 - T: Document the seller assistant (ADR-016 and the PBI document)
 
+### PBI-77 [F1] Business rules page and seller changelog
+- T: Write the business rules document from the code (plans and billing, shipping and delivery, orders and payments, approvals and roles, demo limits, data retention), in Brazilian Portuguese
+- T: Add an admin page that shows the business rules, at the secret admin path and only for the `ADMIN` role
+- T: Add a test that checks the main numbers of the document (trial days, plan price, demo limits, retention days) against the code
+- T: Add the seller changelog as a versioned list of entries written in plain seller language
+- T: Add the changelog page to the seller panel, with a "new" mark in the menu for entries the seller has not seen yet
+- T: Write the first changelog entries from the PBIs already released
+- T: Add the rule to keep both up to date to `docs/fluxo-de-trabalho.md` and the PBI document (PBI-77.md)
+
 ## E16. Seller acquisition agent [cut]
 
 An agent that finds possible sellers on the internet, builds a demo store for each one, and invites them by e-mail with a link to claim the store and start the free month. Planning first: nothing is sent to anyone until the plan, the consent rules and the owner's approval of each batch exist. Decisions in [`ideas/seller-acquisition-agent.md`](ideas/seller-acquisition-agent.md).
