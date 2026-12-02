@@ -29,6 +29,7 @@ export const SELLER_AGENT: AgentDefinition = {
     'ml.recommend_restock',
     'seller.create_purchase_order',
     'seller.list_purchase_orders',
+    'store.search_knowledge',
   ],
   instructions: prompt.text,
 };

@@ -14,6 +14,7 @@ export const STORE_AGENT: AgentDefinition = {
     'store.search_products',
     'store.delivery_estimate',
     'ml.estimate_delivery',
+    'store.search_knowledge',
   ],
   instructions: prompt.text,
 };
