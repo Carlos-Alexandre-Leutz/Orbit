@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
+import { TryDemoButton } from '@/components/TryDemoButton';
 import { getCurrentUser } from '@/lib/auth';
 
 export const metadata = { title: 'Orbit | Create your online store' };
@@ -45,7 +46,12 @@ export default async function HomePage() {
             >
               Create your store
             </Link>
+            <TryDemoButton />
           </div>
+          <p className="text-sm text-gray-500">
+            The demo gives you a store of invented products and orders for a
+            day, with no account. It is deleted when it ends.
+          </p>
         </div>
       </section>
 
