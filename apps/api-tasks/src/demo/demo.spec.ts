@@ -61,6 +61,7 @@ function build(over: Partial<DemoLimits> = {}, active = 0) {
     categories: 0,
     products: 0,
     orders: [] as Record<string, unknown>[],
+    items: [] as Record<string, unknown>[],
   };
   const tx = {
     user: {
@@ -80,31 +81,27 @@ function build(over: Partial<DemoLimits> = {}, active = 0) {
       delete: jest.fn().mockResolvedValue({}),
     },
     category: {
-      create: jest.fn(({ data }: { data: { slug: string } }) => {
-        created.categories++;
-        return Promise.resolve({ id: `c-${data.slug}` });
+      createMany: jest.fn(({ data }: { data: { slug: string }[] }) => {
+        created.categories += data.length;
+        return Promise.resolve({ count: data.length });
       }),
     },
     product: {
-      create: jest.fn(
-        ({
-          data,
-        }: {
-          data: { name: string; priceCents: number; sku: string };
-        }) => {
-          created.products++;
-          return Promise.resolve({
-            id: `p-${data.sku}`,
-            name: data.name,
-            priceCents: data.priceCents,
-          });
-        },
-      ),
+      createMany: jest.fn(({ data }: { data: unknown[] }) => {
+        created.products += data.length;
+        return Promise.resolve({ count: data.length });
+      }),
+    },
+    orderItem: {
+      createMany: jest.fn(({ data }: { data: Record<string, unknown>[] }) => {
+        created.items.push(...data);
+        return Promise.resolve({ count: data.length });
+      }),
     },
     order: {
-      create: jest.fn(({ data }: { data: Record<string, unknown> }) => {
-        created.orders.push(data);
-        return Promise.resolve({});
+      createMany: jest.fn(({ data }: { data: Record<string, unknown>[] }) => {
+        created.orders.push(...data);
+        return Promise.resolve({ count: data.length });
       }),
       deleteMany: jest.fn().mockResolvedValue({ count: 1 }),
     },
@@ -142,7 +139,7 @@ function build(over: Partial<DemoLimits> = {}, active = 0) {
 
 describe('starting a demo', () => {
   it('makes a temporary seller with a published store, its products and its orders, and a session that lasts as long as the demo', async () => {
-    const { service, created, jwt } = build();
+    const { service, created, jwt, prisma } = build();
     const out = await service.start();
     expect(created.users[0]).toMatchObject({
       role: 'SELLER',
@@ -163,6 +160,10 @@ describe('starting a demo', () => {
     expect(created.products).toBe(DEMO_PRODUCTS.length);
     expect(created.orders).toHaveLength(50);
     expect(created.orders[0]).toMatchObject({ userId: 'u1', storeId: 's1' });
+    expect(prisma.$transaction).toHaveBeenCalledWith(expect.any(Function), {
+      maxWait: 10_000,
+      timeout: 30_000,
+    });
     expect(jwt.signAsync).toHaveBeenCalledWith(
       { sub: 'u1', role: 'SELLER' },
       { expiresIn: 24 * 3600 },
@@ -179,14 +180,19 @@ describe('starting a demo', () => {
     const { service, created } = build();
     await service.start();
     const order = created.orders[0] as {
+      id: string;
       totalCents: number;
       shippingCents: number;
-      items: { create: { priceCents: number; quantity: number }[] };
     };
-    const items = order.items.create.reduce(
-      (s, i) => s + i.priceCents * i.quantity,
-      0,
-    );
+    const items = (
+      created.items as {
+        orderId: string;
+        priceCents: number;
+        quantity: number;
+      }[]
+    )
+      .filter((i) => i.orderId === order.id)
+      .reduce((s, i) => s + i.priceCents * i.quantity, 0);
     expect(order.totalCents).toBe(items + order.shippingCents);
   });
 
