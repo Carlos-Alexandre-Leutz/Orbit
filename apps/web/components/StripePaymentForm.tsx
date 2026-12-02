@@ -1,5 +1,7 @@
 'use client';
 
+import { ErrorAlert } from '@/components/AlertProvider';
+import { errorMessage } from '@/lib/error-messages';
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 
@@ -8,7 +10,10 @@ interface StripeElement {
   mount(target: HTMLElement): void;
   unmount(): void;
   destroy(): void;
-  on(event: 'change', handler: (e: { error?: { message: string } }) => void): void;
+  on(
+    event: 'change',
+    handler: (e: { error?: { message: string } }) => void,
+  ): void;
 }
 interface StripeJs {
   elements(): { create(type: 'card', options: object): StripeElement };
@@ -125,7 +130,7 @@ export function StripePaymentForm({
         message?: string;
       } | null;
       setError(
-        data?.message ?? 'The payment did not go through. Try another card.',
+        errorMessage(data, 'The payment did not go through. Try another card.'),
       );
     } catch {
       setError('The server is not reachable. Try again.');
@@ -163,11 +168,7 @@ export function StripePaymentForm({
           className="rounded border border-gray-500 bg-white p-3"
         />
       </div>
-      {error && (
-        <p role="alert" className="text-sm text-red-400">
-          {error}
-        </p>
-      )}
+      <ErrorAlert error={error} />
       <button
         type="submit"
         disabled={busy || !ready}

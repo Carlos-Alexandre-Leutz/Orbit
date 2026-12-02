@@ -1,5 +1,7 @@
 'use client';
 
+import { ErrorAlert } from '@/components/AlertProvider';
+import { errorMessage } from '@/lib/error-messages';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { quantityChoices } from '@/lib/cart-shared';
@@ -20,7 +22,7 @@ async function call(
     const data = (await response.json().catch(() => null)) as {
       message?: string;
     } | null;
-    return data?.message ?? 'Something went wrong. Try again.';
+    return errorMessage(data, 'Something went wrong. Try again.');
   } catch {
     return 'The server is not reachable. Try again.';
   }
@@ -100,11 +102,7 @@ export function LineControls({
           Remove
         </button>
       </div>
-      {error && (
-        <p role="alert" className="text-xs text-red-400">
-          {error}
-        </p>
-      )}
+      <ErrorAlert error={error} />
     </div>
   );
 }
