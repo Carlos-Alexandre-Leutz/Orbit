@@ -1,5 +1,7 @@
 'use client';
 
+import { ErrorAlert } from '@/components/AlertProvider';
+import { errorMessage } from '@/lib/error-messages';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useState } from 'react';
@@ -16,7 +18,7 @@ async function post(path: string, body?: object): Promise<string | null> {
     const data = (await response.json().catch(() => null)) as {
       message?: string;
     } | null;
-    return data?.message ?? 'Something went wrong. Try again.';
+    return errorMessage(data, 'Something went wrong. Try again.');
   } catch {
     return 'The server is not reachable. Try again.';
   }
@@ -89,11 +91,7 @@ export function OrderActions({
             Cancel order
           </button>
         ))}
-      {error && (
-        <p role="alert" className="text-sm text-red-400">
-          {error}
-        </p>
-      )}
+      <ErrorAlert error={error} />
     </div>
   );
 }

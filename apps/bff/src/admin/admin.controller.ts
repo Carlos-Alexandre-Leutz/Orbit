@@ -117,4 +117,29 @@ export class AdminController {
       { authorization, body: {}, fallback: 'Could not reactivate the store' },
     );
   }
+
+  @Get('traces')
+  traces(
+    @Query('limit') limit?: string,
+    @Headers('authorization') authorization?: string,
+  ) {
+    return callStoreApi(this.http, 'get', `${BASE}/traces`, {
+      authorization,
+      query: { limit },
+      fallback: 'Could not load the traces',
+    });
+  }
+
+  @Get('traces/:correlationId')
+  trace(
+    @Param('correlationId') correlationId: string,
+    @Headers('authorization') authorization?: string,
+  ) {
+    return callStoreApi(
+      this.http,
+      'get',
+      `${BASE}/traces/${encodeURIComponent(correlationId)}`,
+      { authorization, fallback: 'Could not load the trace' },
+    );
+  }
 }
