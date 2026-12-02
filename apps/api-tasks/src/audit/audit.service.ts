@@ -2,6 +2,7 @@ import { BadRequestException, Injectable } from '@nestjs/common';
 import { AuditOutcome, Prisma, Role } from '@prisma/client';
 import { currentCorrelationId } from '../correlation/correlation';
 import { PrismaService } from '../prisma/prisma.service';
+import { redactDeep } from '../privacy/redactor';
 
 /** What one audited step records. Only `tool` and `outcome` are required. */
 export interface AuditRecord {
@@ -46,8 +47,9 @@ export class AuditService {
         actorId: entry.actorId ?? null,
         actorRole: entry.actorRole ?? null,
         tool,
-        parameters: entry.parameters ?? {},
-        result: entry.result ?? {},
+        // The log is forever (ADR-010), so personal data is taken out before it is written.
+        parameters: redactDeep(entry.parameters ?? {}),
+        result: redactDeep(entry.result ?? {}),
         outcome: entry.outcome,
         approverId: entry.approverId ?? null,
         model: entry.model ?? null,

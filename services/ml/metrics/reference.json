@@ -1,0 +1,26 @@
+{
+  "delay_risk": {
+    "baseline": 0.5,
+    "best_baseline": "the past share of late parcels",
+    "direction": "max",
+    "metric": "roc_auc",
+    "skill": 0.46491538764266016,
+    "value": 0.7324576938213301
+  },
+  "delivery_time": {
+    "baseline": 1.5449620801733477,
+    "best_baseline": "the store's promise",
+    "direction": "min",
+    "metric": "mae",
+    "skill": 0.04493993628303927,
+    "value": 1.4755315827306457
+  },
+  "demand_forecast": {
+    "baseline": 11.30695120687869,
+    "best_baseline": "moving average (7 days)",
+    "direction": "min",
+    "metric": "mae",
+    "skill": 0.1544652920784232,
+    "value": 9.560419686191693
+  }
+}

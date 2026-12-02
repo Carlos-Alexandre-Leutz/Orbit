@@ -211,7 +211,7 @@ export class AuthService {
     return { accessToken, user: toPublicUser(user), expiresAt };
   }
 
-  /** Removes expired anonymous accounts. The scheduled job that calls it arrives with the retention PBI. */
+  /** Removes expired anonymous accounts. The retention job (`privacy/retention.service.ts`) does the same on a schedule. */
   async deleteExpiredAnonymous() {
     const { count } = await this.prisma.user.deleteMany({
       where: {

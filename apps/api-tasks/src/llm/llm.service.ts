@@ -1,6 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { currentCorrelationId, recordStep } from '../correlation/correlation';
 import { PrismaService } from '../prisma/prisma.service';
+import { redactInput, redactText } from '../privacy/redactor';
 import { cacheKey, LlmCache } from './llm-cache';
 import { costMicroUsd, ModelPrice } from './llm-pricing';
 import {
@@ -13,6 +14,8 @@ import {
 export interface LlmOptions {
   /** What the caller wants, such as `router`; recorded with every call. */
   purpose: string;
+  /** The prompt version behind the call, such as `store-agent-v1`; recorded with the call's trace step. */
+  promptVersion?: string;
   /** Models to try in order. Defaults to the configured list. */
   models?: string[];
   /** Per attempt. */
@@ -79,20 +82,30 @@ export class LlmService {
     private readonly config: LlmGatewayConfig,
   ) {}
 
-  async complete(input: LlmInput, options: LlmOptions): Promise<LlmCompletion> {
+  async complete(
+    rawInput: LlmInput,
+    options: LlmOptions,
+  ): Promise<LlmCompletion> {
+    // What a person typed is stripped of personal data before it can reach a model or the cache key.
+    const input = redactInput(rawInput);
     const models = options.models ?? this.config.models;
     const key = options.cache ? cacheKey({ models, input }) : undefined;
     if (key) {
       const hit = this.cache.get(key);
       if (hit) {
-        await this.record(options.purpose, hit.model, {
-          outcome: 'SUCCESS',
-          cached: true,
-          inputTokens: hit.inputTokens,
-          outputTokens: hit.outputTokens,
-          costMicroUsd: 0,
-          latencyMs: 0,
-        });
+        await this.record(
+          options.purpose,
+          hit.model,
+          {
+            outcome: 'SUCCESS',
+            cached: true,
+            inputTokens: hit.inputTokens,
+            outputTokens: hit.outputTokens,
+            costMicroUsd: 0,
+            latencyMs: 0,
+          },
+          options.promptVersion,
+        );
         return {
           ...hit,
           costMicroUsd: 0,
@@ -122,14 +135,19 @@ export class LlmService {
             answer.inputTokens,
             answer.outputTokens,
           );
-          await this.record(options.purpose, model, {
-            outcome: 'SUCCESS',
-            cached: false,
-            inputTokens: answer.inputTokens,
-            outputTokens: answer.outputTokens,
-            costMicroUsd: cost,
-            latencyMs,
-          });
+          await this.record(
+            options.purpose,
+            model,
+            {
+              outcome: 'SUCCESS',
+              cached: false,
+              inputTokens: answer.inputTokens,
+              outputTokens: answer.outputTokens,
+              costMicroUsd: cost,
+              latencyMs,
+            },
+            options.promptVersion,
+          );
           if (key) this.cache.set(key, { ...answer, model });
           return {
             text: answer.text,
@@ -142,15 +160,20 @@ export class LlmService {
           };
         } catch (error) {
           lastError = error as Error;
-          await this.record(options.purpose, model, {
-            outcome: 'FAILURE',
-            cached: false,
-            inputTokens: 0,
-            outputTokens: 0,
-            costMicroUsd: 0,
-            latencyMs: Date.now() - started,
-            error: lastError.message,
-          });
+          await this.record(
+            options.purpose,
+            model,
+            {
+              outcome: 'FAILURE',
+              cached: false,
+              inputTokens: 0,
+              outputTokens: 0,
+              costMicroUsd: 0,
+              latencyMs: Date.now() - started,
+              error: lastError.message,
+            },
+            options.promptVersion,
+          );
           const retryable =
             !(error instanceof LlmProviderError) || error.retryable;
           if (!retryable) break;
@@ -215,8 +238,9 @@ export class LlmService {
       latencyMs: number;
       error?: string;
     },
+    promptVersion?: string,
   ) {
-    recordStep('llm.call', { purpose, model, ...data });
+    recordStep('llm.call', { purpose, model, promptVersion, ...data });
     try {
       await this.prisma.llmCall.create({
         data: {
@@ -224,7 +248,7 @@ export class LlmService {
           purpose,
           model,
           correlationId: currentCorrelationId() ?? null,
-          error: data.error?.slice(0, 500),
+          error: data.error ? redactText(data.error).slice(0, 500) : undefined,
         },
       });
     } catch (error) {
