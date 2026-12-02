@@ -1,6 +1,7 @@
 import { HttpException, HttpStatus, Injectable } from '@nestjs/common';
 import { Role } from '@prisma/client';
 import { MemoryFactsService } from '../../memory/memory-facts.service';
+import { DemoService } from '../../demo/demo.service';
 import { StoresService } from '../../stores/stores.service';
 import { AgentLoop } from '../agent-loop';
 import { SlidingLimiter } from '../store/rate-limit';
@@ -25,9 +26,16 @@ export class SellerChatService {
     HOUR,
   );
 
+  /** A demo account asks fewer questions an hour than a real seller: each one spends the demo's model budget. */
+  private readonly perDemo = new SlidingLimiter(
+    Number(process.env.DEMO_CHAT_PER_HOUR) || 15,
+    HOUR,
+  );
+
   constructor(
     private readonly stores: StoresService,
     private readonly loop: AgentLoop,
+    private readonly demo: DemoService,
     private readonly facts: MemoryFactsService,
   ) {}
 
@@ -39,6 +47,20 @@ export class SellerChatService {
         'Too many questions for now. Please try again later.',
         HttpStatus.TOO_MANY_REQUESTS,
       );
+    }
+    if (await this.demo.isDemo(userId)) {
+      if (!this.perDemo.allow(userId)) {
+        throw new HttpException(
+          'The demo allows a few questions an hour. Please try again later or create an account.',
+          HttpStatus.TOO_MANY_REQUESTS,
+        );
+      }
+      if (await this.demo.budgetSpent()) {
+        throw new HttpException(
+          "The demo's assistant has used its budget for today. Please try again tomorrow or create an account.",
+          HttpStatus.TOO_MANY_REQUESTS,
+        );
+      }
     }
     const remembered = await this.facts.list(userId);
     const result = await this.loop.run({

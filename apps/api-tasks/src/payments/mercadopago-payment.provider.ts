@@ -11,6 +11,10 @@ import {
   RefundRequest,
   WebhookExtra,
 } from './payment-provider';
+import {
+  friendlyProviderMessage,
+  type ProviderErrorBody,
+} from '../errors/provider-errors';
 import { isValidMercadoPagoSignature } from './mercadopago-signature';
 
 const API = 'https://api.mercadopago.com';
@@ -88,7 +92,10 @@ export class MercadoPagoPaymentProvider extends PaymentProvider {
       return {
         status: 'declined',
         reference: '',
-        reason: result.data.message ?? `Mercado Pago answered ${result.status}`,
+        reason: friendlyProviderMessage(
+          result.data as ProviderErrorBody,
+          'The card was declined. Try another card.',
+        ),
       };
     }
     const reference = String(result.data.id);
@@ -104,7 +111,10 @@ export class MercadoPagoPaymentProvider extends PaymentProvider {
     return {
       status: 'declined',
       reference,
-      reason: result.data.status_detail ?? `Payment ${result.data.status}`,
+      reason: friendlyProviderMessage(
+        { status_detail: result.data.status_detail },
+        'The card was declined. Try another card.',
+      ),
     };
   }
 

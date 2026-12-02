@@ -1,8 +1,11 @@
 import { NextResponse } from 'next/server';
 import { bffRequest, messageOf } from '@/lib/bff';
+import { limited } from '@/lib/rate-limit';
 
 /** Sets the new password with the token from the e-mail. The browser only talks to this site, like the other auth pages. */
 export async function POST(request: Request) {
+  const tooMany = limited('resetPassword', request);
+  if (tooMany) return tooMany;
   const body = (await request.json().catch(() => null)) as {
     token?: unknown;
     newPassword?: unknown;

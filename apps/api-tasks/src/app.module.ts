@@ -12,7 +12,9 @@ import { OrdersModule } from './orders/orders.module';
 import { PrismaModule } from './prisma/prisma.module';
 import { StoresModule } from './stores/stores.module';
 import { ImagesModule } from './images/images.module';
+import { ConnectorsModule } from './connectors/connectors.module';
 import { CustomersModule } from './customers/customers.module';
+import { DemoModule } from './demo/demo.module';
 import { AuditModule } from './audit/audit.module';
 import { CorrelationModule } from './correlation/correlation.module';
 import { LlmModule } from './llm/llm.module';
@@ -23,6 +25,7 @@ import { AgentsModule } from './agents/agents.module';
 import { KnowledgeModule } from './knowledge/knowledge.module';
 import { MemoryModule } from './memory/memory.module';
 import { WorkflowsModule } from './workflows/workflows.module';
+import { PrivacyModule } from './privacy/privacy.module';
 
 @Module({
   imports: [
@@ -37,6 +40,8 @@ import { WorkflowsModule } from './workflows/workflows.module';
     StoresModule,
     ImagesModule,
     CustomersModule,
+    DemoModule,
+    ConnectorsModule,
     AuditModule,
     CorrelationModule,
     LlmModule,
@@ -47,6 +52,7 @@ import { WorkflowsModule } from './workflows/workflows.module';
     MemoryModule,
     WorkflowsModule,
     AgentsModule,
+    PrivacyModule,
   ],
   controllers: [AppController],
   providers: [AppService],
