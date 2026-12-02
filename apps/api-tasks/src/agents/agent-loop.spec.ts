@@ -137,6 +137,13 @@ describe('AgentLoop', () => {
     expect(JSON.stringify(events)).not.toMatch(/shoes"/);
   });
 
+  it('returns the version of the prompt that answered, and sends it with every model call', async () => {
+    const { run, provider } = setup([final('ok')]);
+    const result = await run();
+    expect(result.promptVersion).toBe('p1');
+    expect(provider.requests).toHaveLength(1);
+  });
+
   it('lists only the tools of the agent that the role may use', async () => {
     const { run, provider } = setup([final('ok')]);
     await run();

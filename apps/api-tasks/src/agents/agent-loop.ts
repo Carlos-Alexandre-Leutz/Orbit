@@ -33,6 +33,18 @@ const MAX_ANSWER_CHARS = 2000;
  * for a human, telling the person where to approve. What tools return is data from the store, wrapped in
  * `<tool_result>` and never read as an instruction.
  */
+export interface AgentRunRequest {
+  agent: AgentDefinition;
+  actor: Actor;
+  /** The store the chat is about; tools read it from the context, so the model cannot pick another. */
+  store?: { id: string; slug: string };
+  message: string;
+  history?: { role: 'user' | 'assistant'; content: string }[];
+  /** What older messages were folded into (data, never instructions). */
+  summary?: string | null;
+  emit?: Emit;
+}
+
 @Injectable()
 export class AgentLoop {
   constructor(
@@ -42,17 +54,13 @@ export class AgentLoop {
     private readonly limits: AgentLimits,
   ) {}
 
-  async run(request: {
-    agent: AgentDefinition;
-    actor: Actor;
-    /** The store the chat is about; tools read it from the context, so the model cannot pick another. */
-    store?: { id: string; slug: string };
-    message: string;
-    history?: { role: 'user' | 'assistant'; content: string }[];
-    /** What older messages were folded into (data, never instructions). */
-    summary?: string | null;
-    emit?: Emit;
-  }): Promise<AgentResult> {
+  async run(request: AgentRunRequest): Promise<AgentResult> {
+    const result = await this.execute(request);
+    // The version of the prompt behind the answer, so a caller can show it or store it with the run.
+    return { ...result, promptVersion: request.agent.promptVersion };
+  }
+
+  private async execute(request: AgentRunRequest): Promise<AgentResult> {
     const emit = request.emit ?? (() => undefined);
     const { agent, actor } = request;
     const tools = this.registry
@@ -86,7 +94,11 @@ export class AgentLoop {
       try {
         const out = await this.llm.completeStructured(
           { system, messages, temperature: 0, jsonSchema: STEP_SCHEMA(names) },
-          { purpose: agent.name, validate: (v) => validate(v, names) },
+          {
+            purpose: agent.name,
+            promptVersion: agent.promptVersion,
+            validate: (v) => validate(v, names),
+          },
         );
         next = out.value;
         cost += out.completion.costMicroUsd;
