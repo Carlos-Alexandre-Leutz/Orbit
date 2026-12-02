@@ -1,5 +1,6 @@
 'use client';
 
+import { ErrorAlert } from '@/components/AlertProvider';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import type { OwnCategory } from '@/lib/panel';
@@ -86,11 +87,7 @@ export function CategoriesManager({
         </button>
       </form>
 
-      {error && (
-        <p role="alert" className="text-sm text-red-400">
-          {error}
-        </p>
-      )}
+      <ErrorAlert error={error} />
 
       {categories.length === 0 ? (
         <p className="text-gray-400">

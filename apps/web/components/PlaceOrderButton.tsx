@@ -1,5 +1,7 @@
 'use client';
 
+import { ErrorAlert } from '@/components/AlertProvider';
+import { errorMessage } from '@/lib/error-messages';
 import { useRouter } from 'next/navigation';
 import { useRef, useState } from 'react';
 import { formatPrice } from '@/lib/catalog';
@@ -128,7 +130,7 @@ export function PlaceOrderButton({
         return;
       }
       // A refused order was not created, so the same key can be used again once the cart is fixed.
-      setError(data?.message ?? 'Could not place the order. Try again.');
+      setError(errorMessage(data, 'Could not place the order. Try again.'));
     } catch {
       setError('The server is not reachable. Try again.');
     }
@@ -249,11 +251,7 @@ export function PlaceOrderButton({
       >
         {busy ? 'Placing order...' : 'Place order'}
       </button>
-      {error && (
-        <p role="alert" className="text-sm text-red-400">
-          {error}
-        </p>
-      )}
+      <ErrorAlert error={error} />
     </div>
   );
 }

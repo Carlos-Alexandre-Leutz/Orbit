@@ -1,5 +1,6 @@
 'use client';
 
+import { ErrorAlert } from '@/components/AlertProvider';
 import { GalleryField } from './ImageUpload';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
@@ -187,11 +188,7 @@ export function ProductForm({
         </select>
       </label>
       <GalleryField value={imageIds} onChange={setImageIds} />
-      {error && (
-        <p role="alert" className="text-sm text-red-400">
-          {error}
-        </p>
-      )}
+      <ErrorAlert error={error} />
       <div className="flex items-center gap-3">
         <button
           type="submit"
