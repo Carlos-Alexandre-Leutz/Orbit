@@ -1,5 +1,7 @@
 'use client';
 
+import { ErrorAlert } from '@/components/AlertProvider';
+import { errorMessage } from '@/lib/error-messages';
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 
@@ -167,7 +169,7 @@ export function MercadoPagoPaymentForm({
         message?: string;
       } | null;
       setError(
-        data?.message ?? 'The payment did not go through. Try another card.',
+        errorMessage(data, 'The payment did not go through. Try another card.'),
       );
     } catch {
       setError('The server is not reachable. Try again.');
@@ -234,11 +236,7 @@ export function MercadoPagoPaymentForm({
           required
         />
       </label>
-      {error && (
-        <p role="alert" className="text-sm text-red-400">
-          {error}
-        </p>
-      )}
+      <ErrorAlert error={error} />
       <button
         type="submit"
         disabled={busy || !ready}

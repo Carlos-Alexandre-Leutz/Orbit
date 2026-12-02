@@ -1,5 +1,6 @@
 'use client';
 
+import { ErrorAlert } from '@/components/AlertProvider';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { centsToInput, parsePriceToCents } from '@/lib/catalog';
@@ -95,11 +96,7 @@ export function ShipDeliverButton({
             ? 'Mark as shipped'
             : 'Mark as delivered'}
       </button>
-      {error && (
-        <p role="alert" className="text-xs text-red-400">
-          {error}
-        </p>
-      )}
+      <ErrorAlert error={error} />
     </div>
   );
 }
@@ -110,10 +107,7 @@ function contactProblem(email: string, phone: string): string | null {
     return 'Enter a valid contact e-mail, such as name@example.com.';
   }
   const digits = phone.replace(/\D/g, '').length;
-  if (
-    phone &&
-    (!/^\+?[\d\s().-]+$/.test(phone) || digits < 8 || digits > 15)
-  ) {
+  if (phone && (!/^\+?[\d\s().-]+$/.test(phone) || digits < 8 || digits > 15)) {
     return 'Enter a valid contact phone with 8 to 15 digits, such as +55 48 99999-9999.';
   }
   return null;
@@ -373,11 +367,7 @@ export function PublishButton({ published }: { published: boolean }) {
             ? 'Unpublish (back to draft)'
             : 'Publish store'}
       </button>
-      {error && (
-        <p role="alert" className="text-sm text-red-400">
-          {error}
-        </p>
-      )}
+      <ErrorAlert error={error} />
     </div>
   );
 }
@@ -450,7 +440,13 @@ export function ShippingForm({
     for (const row of byState) {
       const min = Number(row.min.trim());
       const max = Number(row.max.trim());
-      if (!row.state || !Number.isInteger(min) || !Number.isInteger(max) || min < 0 || min > max) {
+      if (
+        !row.state ||
+        !Number.isInteger(min) ||
+        !Number.isInteger(max) ||
+        min < 0 ||
+        min > max
+      ) {
         setMessage({
           ok: false,
           text: 'Each state needs whole days, with the shortest not above the longest.',
@@ -525,9 +521,7 @@ export function ShippingForm({
               <input
                 className="block w-32 rounded border border-gray-500 bg-transparent p-2"
                 value={value as string}
-                onChange={(e) =>
-                  (set as (v: string) => void)(e.target.value)
-                }
+                onChange={(e) => (set as (v: string) => void)(e.target.value)}
                 inputMode="numeric"
               />
             </label>

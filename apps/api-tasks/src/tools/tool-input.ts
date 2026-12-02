@@ -14,6 +14,9 @@ export function parseInput<T extends object>(
   const errors = validateSync(value, {
     whitelist: true,
     forbidNonWhitelisted: true,
+    // A tool that takes no input has a class with no rules; without this class-validator refuses even `{}`
+    // ("an unknown value was passed to the validate function"). Extra fields are still refused above.
+    forbidUnknownValues: false,
   });
   if (errors.length) {
     throw new ToolInputError(
