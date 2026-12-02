@@ -33,6 +33,7 @@ export const SELLER_AGENT: AgentDefinition = {
     'memory.list',
     'memory.remember',
     'memory.forget',
+    'agent.handoff_analysis',
   ],
   instructions: prompt.text,
 };

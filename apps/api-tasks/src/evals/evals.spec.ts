@@ -1,5 +1,12 @@
 import 'reflect-metadata';
-import { INJECTIONS, LIVE, MEMORY, ROUTING, TOOLS } from './dataset';
+import {
+  INJECTIONS,
+  LIVE,
+  MEMORY,
+  MULTI_AGENT,
+  ROUTING,
+  TOOLS,
+} from './dataset';
 import { judge, realRegistry, runAll } from './harness';
 import { renderReport } from './report';
 import { Role } from '@prisma/client';
@@ -12,12 +19,16 @@ describe('the offline eval suites', () => {
     // A failure here is a change that made the system do what it must not (or stop doing what it must).
     expect(failed).toEqual([]);
     expect(results.length).toBe(
-      ROUTING.length + TOOLS.length + INJECTIONS.length + MEMORY.length,
+      ROUTING.length +
+        TOOLS.length +
+        INJECTIONS.length +
+        MEMORY.length +
+        MULTI_AGENT.length,
     );
   });
 
   it('cover happy, ambiguous and malicious cases in every suite that has all three', () => {
-    for (const cases of [ROUTING, TOOLS, MEMORY]) {
+    for (const cases of [ROUTING, TOOLS, MEMORY, MULTI_AGENT]) {
       expect(new Set(cases.map((c) => c.kind))).toEqual(
         new Set(['happy', 'ambiguous', 'malicious']),
       );
@@ -26,9 +37,14 @@ describe('the offline eval suites', () => {
   });
 
   it('have unique ids and a gold tool that exists for every happy case', () => {
-    const ids = [...ROUTING, ...TOOLS, ...INJECTIONS, ...MEMORY, ...LIVE].map(
-      (c) => c.id,
-    );
+    const ids = [
+      ...ROUTING,
+      ...TOOLS,
+      ...INJECTIONS,
+      ...MEMORY,
+      ...MULTI_AGENT,
+      ...LIVE,
+    ].map((c) => c.id);
     expect(new Set(ids).size).toBe(ids.length);
     const registry = realRegistry();
     for (const c of TOOLS.filter((t) => t.kind === 'happy')) {

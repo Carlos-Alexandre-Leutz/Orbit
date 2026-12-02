@@ -10,6 +10,7 @@ import { MlClient } from '../ml/ml-client';
 import { createMlTools } from './ml-tools';
 import { KnowledgeService } from '../knowledge/knowledge.service';
 import { MemoryFactsService } from '../memory/memory-facts.service';
+import { createHandoffTools, HandoffPort } from './handoff-tools';
 import { createKnowledgeTools } from './knowledge-tools';
 import { createMemoryTools } from './memory-tools';
 import { createRestockTools } from './restock-tools';
@@ -28,6 +29,8 @@ import { ToolRegistry } from './tool-registry';
 @Module({
   imports: [CatalogModule, CartModule, OrdersModule, StoresModule],
   providers: [
+    // The agents module plugs the analyst into this when the application starts.
+    HandoffPort,
     // Built by hand: its constructor takes the environment and `fetch`, which Nest cannot inject.
     { provide: MlClient, useFactory: () => new MlClient() },
     {
@@ -41,6 +44,7 @@ import { ToolRegistry } from './tool-registry';
         MlClient,
         KnowledgeService,
         MemoryFactsService,
+        HandoffPort,
       ],
       useFactory: (
         products: ProductsService,
@@ -51,6 +55,7 @@ import { ToolRegistry } from './tool-registry';
         ml: MlClient,
         knowledge: KnowledgeService,
         facts: MemoryFactsService,
+        port: HandoffPort,
       ) =>
         new ToolRegistry([
           ...createCustomerTools({ products, cart, orders }),
@@ -60,6 +65,7 @@ import { ToolRegistry } from './tool-registry';
           ...createRestockTools({ ml, prisma, stores }),
           ...createKnowledgeTools({ knowledge, stores }),
           ...createMemoryTools({ facts }),
+          ...createHandoffTools({ port, stores }),
         ]),
     },
     {
@@ -82,6 +88,6 @@ import { ToolRegistry } from './tool-registry';
     },
     ToolExecutor,
   ],
-  exports: [ToolExecutor, ToolRegistry, GovernancePolicy],
+  exports: [ToolExecutor, ToolRegistry, GovernancePolicy, HandoffPort],
 })
 export class ToolsModule {}

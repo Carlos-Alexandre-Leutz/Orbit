@@ -2,6 +2,7 @@ import 'reflect-metadata';
 import { Role } from '@prisma/client';
 import { createCustomerTools } from '../tools/customer-tools';
 import { createMlTools } from '../tools/ml-tools';
+import { createHandoffTools, HandoffPort } from '../tools/handoff-tools';
 import { createKnowledgeTools } from '../tools/knowledge-tools';
 import { createMemoryTools } from '../tools/memory-tools';
 import { createRestockTools } from '../tools/restock-tools';
@@ -26,6 +27,7 @@ const realTools = new ToolRegistry([
   ...createRestockTools({ ml: {}, prisma: {}, stores: {} } as never),
   ...createKnowledgeTools({ knowledge: {}, stores: {} } as never),
   ...createMemoryTools({ facts: {} } as never),
+  ...createHandoffTools({ port: new HandoffPort(), stores: {} as never }),
 ]);
 const lookup = (name: string) => realTools.get(name);
 const never = () => Promise.resolve(0);
@@ -36,6 +38,7 @@ const V3 = { POLICY_VERSION: '3' };
 const V4 = { POLICY_VERSION: '4' };
 const V5 = { POLICY_VERSION: '5' };
 const V6 = { POLICY_VERSION: '6' };
+const V7 = { POLICY_VERSION: '7' };
 
 describe('policy version 1 against the real tools', () => {
   it('is valid for the tools that exist', () => {
@@ -275,13 +278,13 @@ describe('policy version 6 against the real tools', () => {
 });
 
 describe('policy version 7 against the real tools', () => {
-  it('is valid and is the newest version', () => {
+  it('is valid', () => {
     expect(() => validatePolicy(POLICY_VERSIONS[7], lookup)).not.toThrow();
-    expect(loadPolicy(lookup, never).version).toBe(7);
+    expect(loadPolicy(lookup, never, V7).version).toBe(7);
   });
 
   it('gives the memory tools to the seller only, with approval on the two that change data', async () => {
-    const policy = loadPolicy(lookup, never);
+    const policy = loadPolicy(lookup, never, V7);
     expect(policy.toolsOf(Role.SELLER)).toEqual(
       expect.arrayContaining([
         'memory.list',
@@ -300,6 +303,33 @@ describe('policy version 7 against the real tools', () => {
         }),
       ).toMatchObject({ allowed: true, requiresApproval: true });
     }
+  });
+
+  it('never allows a role to use a tool the tool itself refuses it', () => {
+    const policy = loadPolicy(lookup, never, V7);
+    for (const role of Object.values(Role)) {
+      for (const name of policy.toolsOf(role)) {
+        expect(realTools.get(name)?.roles).toContain(role);
+      }
+    }
+  });
+});
+
+describe('policy version 8 against the real tools', () => {
+  it('is valid and is the newest version', () => {
+    expect(() => validatePolicy(POLICY_VERSIONS[8], lookup)).not.toThrow();
+    expect(loadPolicy(lookup, never).version).toBe(8);
+  });
+
+  it('gives the handoff to the seller only, and a small number of calls an hour', () => {
+    const policy = loadPolicy(lookup, never);
+    expect(policy.toolsOf(Role.SELLER)).toContain('agent.handoff_analysis');
+    expect(policy.toolsOf(Role.CUSTOMER)).not.toContain(
+      'agent.handoff_analysis',
+    );
+    expect(policy.ruleFor(Role.SELLER, 'agent.handoff_analysis')).toEqual({
+      maxCallsPerHour: 20,
+    });
   });
 
   it('never allows a role to use a tool the tool itself refuses it', () => {

@@ -4,6 +4,7 @@ import { LlmService } from '../llm/llm.service';
 import { StoresModule } from '../stores/stores.module';
 import { ToolExecutor } from '../tools/tool-executor';
 import { ToolRegistry } from '../tools/tool-registry';
+import { AnalysisHandoff } from './analysis/analysis-handoff.service';
 import { AgentLoop, AGENT_LIMITS } from './agent-loop';
 import { AgentLimits } from './agent';
 import { SellerChatController } from './seller/seller-chat.controller';
@@ -33,6 +34,7 @@ import { StoreChatService } from './store/store-chat.service';
       ) => new AgentLoop(llm, executor, registry, limits),
     },
     StoreChatService,
+    AnalysisHandoff,
     SellerChatService,
   ],
 })
