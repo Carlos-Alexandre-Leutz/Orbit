@@ -1,7 +1,9 @@
 import { createHash } from 'node:crypto';
 import { v1 as router1 } from './router/v1';
 import { v1 as seller1 } from './seller-agent/v1';
+import { v2 as seller2 } from './seller-agent/v2';
 import { v1 as store1 } from './store-agent/v1';
+import { v2 as store2 } from './store-agent/v2';
 
 /** One released text of a prompt. A released version is never edited: a change is a new version. */
 export interface PromptVersion {
@@ -28,8 +30,8 @@ export type PromptName = 'store_agent' | 'seller_agent' | 'router';
  * released text changes without a new version.
  */
 export const PROMPTS: Record<PromptName, PromptFamily> = {
-  store_agent: { current: 'v1', versions: { v1: store1 } },
-  seller_agent: { current: 'v1', versions: { v1: seller1 } },
+  store_agent: { current: 'v2', versions: { v1: store1, v2: store2 } },
+  seller_agent: { current: 'v2', versions: { v1: seller1, v2: seller2 } },
   router: { current: 'v1', versions: { v1: router1 } },
 };
 

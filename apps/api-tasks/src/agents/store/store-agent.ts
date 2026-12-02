@@ -9,6 +9,11 @@ const prompt = loadPrompt('store_agent');
 export const STORE_AGENT: AgentDefinition = {
   name: STORE_AGENT_NAME,
   promptVersion: prompt.id,
-  tools: ['store.info', 'store.search_products', 'store.delivery_estimate'],
+  tools: [
+    'store.info',
+    'store.search_products',
+    'store.delivery_estimate',
+    'ml.estimate_delivery',
+  ],
   instructions: prompt.text,
 };
