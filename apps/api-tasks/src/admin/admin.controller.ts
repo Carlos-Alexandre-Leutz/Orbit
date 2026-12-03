@@ -20,6 +20,7 @@ import { Auth } from '../auth/roles.decorator';
 import { ExecutionViewService } from '../observability/execution-view.service';
 import { adminPath } from './admin-path';
 import { AdminService } from './admin.service';
+import { LlmLogsService } from './llm-logs.service';
 import {
   RecordPaymentDto,
   SetPriceDto,
@@ -35,6 +36,7 @@ export class AdminController {
     private readonly auditQuery: AuditQueryService,
     private readonly audit: AuditService,
     private readonly executions: ExecutionViewService,
+    private readonly llmLogs: LlmLogsService,
   ) {}
 
   @Get('overview')
@@ -140,6 +142,16 @@ export class AdminController {
       return toCsv(rows);
     }
     return rows;
+  }
+
+  /** The latest model calls, with the error of the failed ones and how often each error happened today. */
+  @Get('logs/llm')
+  llmCalls(@Query('outcome') outcome?: string, @Query('limit') limit?: string) {
+    return this.llmLogs.recent({
+      outcome:
+        outcome === 'SUCCESS' || outcome === 'FAILURE' ? outcome : undefined,
+      limit: Number(limit) || undefined,
+    });
   }
 
   /** The latest requests whose trace was kept. */

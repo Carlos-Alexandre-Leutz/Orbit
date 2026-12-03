@@ -168,5 +168,31 @@ export const getAdminTraces = () => admin<TraceSummary[]>('/traces');
 export const getAdminTrace = (correlationId: string) =>
   admin<ExecutionView>(`/traces/${encodeURIComponent(correlationId)}`);
 
+export interface LlmLogRow {
+  id: string;
+  createdAt: string;
+  correlationId: string | null;
+  purpose: string;
+  model: string;
+  outcome: 'SUCCESS' | 'FAILURE';
+  cached: boolean;
+  inputTokens: number;
+  outputTokens: number;
+  costMicroUsd: number;
+  latencyMs: number;
+  error: string | null;
+}
+
+export interface LlmLogs {
+  items: LlmLogRow[];
+  last24h: {
+    calls: number;
+    failuresByError: { model: string; error: string | null; count: number }[];
+  };
+}
+
+export const getAdminLlmLogs = (outcome?: string) =>
+  admin<LlmLogs>(`/logs/llm${outcome ? `?outcome=${outcome}` : ''}`);
+
 /** Cost in dollars from millionths of a dollar. */
 export const dollars = (micro: number) => `$${(micro / 1_000_000).toFixed(4)}`;

@@ -152,6 +152,18 @@ export class AdminController {
     });
   }
 
+  @Get('logs/llm')
+  llmLogs(
+    @Query() query: Record<string, string>,
+    @Headers('authorization') authorization?: string,
+  ) {
+    return callStoreApi(this.http, 'get', `${BASE}/logs/llm`, {
+      authorization,
+      query,
+      fallback: 'Could not load the model logs',
+    });
+  }
+
   @Get('traces')
   traces(
     @Query('limit') limit?: string,
