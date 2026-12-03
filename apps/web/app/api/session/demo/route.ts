@@ -1,7 +1,6 @@
 import { NextResponse } from 'next/server';
 import { bffRequest, messageOf } from '@/lib/bff';
 import { getCurrentUser, sessionToken } from '@/lib/auth';
-import { demoAllowed } from '@/lib/demo-limit';
 import {
   SESSION_COOKIE,
   sessionCookieOptions,
@@ -16,26 +15,16 @@ interface DemoSession {
 
 /**
  * "Try without signing up": asks the API for a temporary seller with an invented store, keeps its token in the
- * cookie like any login, and answers with where to go. A visitor with a live demo gets it back. Limited per address here and by the API for everyone.
+ * cookie like any login, and answers with where to go. A visitor with a live demo gets it back instead of a new
+ * one. The API limits how many demos exist and start at once, for everyone.
  */
-export async function POST(request: Request) {
-  // A visitor who already has a live demo goes back to it: no new store, and it does not count against the limit.
+export async function POST() {
+  // A visitor who already has a live demo goes back to it: no new store, and it is never made twice.
   if (await sessionToken()) {
     const current = await getCurrentUser();
     if (current?.isAnonymous && current.role === 'SELLER' && current.store) {
       return NextResponse.json({ store: current.store, reused: true });
     }
-  }
-  if (!demoAllowed(request.headers)) {
-    return NextResponse.json(
-      {
-        statusCode: 429,
-        code: 'RATE_LIMITED',
-        message:
-          'You started a few demos already. Please try again in an hour or create an account.',
-      },
-      { status: 429, headers: { 'Retry-After': '3600' } },
-    );
   }
   const result = await bffRequest<DemoSession>('/demo/start', {
     method: 'POST',
