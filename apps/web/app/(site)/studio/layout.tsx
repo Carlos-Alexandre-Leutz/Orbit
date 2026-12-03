@@ -24,6 +24,9 @@ export default async function AdminLayout({
         <Link href={`/${base}/audit`} className="hover:underline">
           Audit trail
         </Link>
+        <Link href={`/${base}/logs`} className="hover:underline">
+          Logs
+        </Link>
       </nav>
       {children}
     </div>

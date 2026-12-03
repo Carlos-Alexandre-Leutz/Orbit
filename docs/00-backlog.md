@@ -464,6 +464,13 @@ The basic online-store platform that the agent work sits on: sellers sign up and
 - T: Write the first changelog entries from the PBIs already released
 - T: Add the rule to keep both up to date to `docs/fluxo-de-trabalho.md` and the PBI document (PBI-77.md)
 
+### PBI-78 [F1] Admin model call logs
+- T: Add an admin endpoint that lists the latest model calls and counts the failed ones by error over the last 24 hours, only for the `ADMIN` role
+- T: Pass the endpoint through the BFF at the secret admin path
+- T: Add the Logs page to the admin area, with the error summary, the call table and a failures-only filter
+- T: Add tests for the logs service
+- T: Document the logs page (PBI-78.md and the project state)
+
 ## E16. Seller acquisition agent [cut]
 
 An agent that finds possible sellers on the internet, builds a demo store for each one, and invites them by e-mail with a link to claim the store and start the free month. Planning first: nothing is sent to anyone until the plan, the consent rules and the owner's approval of each batch exist. Decisions in [`ideas/seller-acquisition-agent.md`](ideas/seller-acquisition-agent.md).
