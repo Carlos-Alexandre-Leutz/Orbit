@@ -23,6 +23,12 @@ class DevScriptTests(unittest.TestCase):
         text = DEV.read_text(encoding="utf-8")
         self.assertNotRegex(text, r"docker compose (down|rm|stop|restart)|docker (rm|stop|kill)")
 
+    def test_help_lists_net_and_up_checks_the_internet_before_starting_the_app(self):
+        self.assertIn("scripts/dev net", run("help").stdout)
+        text = DEV.read_text(encoding="utf-8")
+        self.assertIn("has_internet", text)
+        self.assertLess(text.index('if ! has_internet "${DC[@]}"'), text.index("2/4 API"))
+
     def classify(self, *paths):
         result = run("classify", stdin="\n".join(paths) + "\n")
         self.assertEqual(result.returncode, 0, result.stderr)
