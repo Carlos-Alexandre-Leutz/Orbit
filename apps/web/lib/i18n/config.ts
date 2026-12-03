@@ -10,10 +10,22 @@ export const INTL_LOCALES: Record<Locale, string> = {
 
 export const THEMES = ['light', 'dark'] as const;
 export type Theme = (typeof THEMES)[number];
-export const DEFAULT_THEME: Theme = 'light';
+
+/**
+ * Orbit's own pages (home, panel, studio) and the stores its sellers open are two areas with their own
+ * look: Orbit is dark and a store is light until the visitor chooses otherwise, and each remembers the choice.
+ */
+export type Area = 'site' | 'store';
+export const DEFAULT_THEMES: Record<Area, Theme> = {
+  site: 'dark',
+  store: 'light',
+};
 
 export const LOCALE_COOKIE = 'orbit-locale';
-export const THEME_COOKIE = 'orbit-theme';
+export const THEME_COOKIES: Record<Area, string> = {
+  site: 'orbit-theme',
+  store: 'orbit-store-theme',
+};
 /** One year: a choice made once should stay. */
 export const PREFERENCE_MAX_AGE = 60 * 60 * 24 * 365;
 

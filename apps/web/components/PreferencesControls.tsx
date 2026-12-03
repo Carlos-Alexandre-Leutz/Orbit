@@ -6,8 +6,9 @@ import {
   LOCALES,
   LOCALE_COOKIE,
   PREFERENCE_MAX_AGE,
-  THEME_COOKIE,
+  THEME_COOKIES,
   isLocale,
+  type Area,
   type Theme,
 } from '@/lib/i18n/config';
 import { useI18n } from './I18nProvider';
@@ -21,7 +22,13 @@ function saveCookie(name: string, value: string) {
  * The language and the light or dark theme, kept in cookies so they work for a visitor with no account.
  * The theme changes at once in the browser; the language asks the server to draw the page again.
  */
-export function PreferencesControls({ initialTheme }: { initialTheme: Theme }) {
+export function PreferencesControls({
+  initialTheme,
+  area = 'site',
+}: {
+  initialTheme: Theme;
+  area?: Area;
+}) {
   const router = useRouter();
   const { locale, t } = useI18n();
   const [theme, setTheme] = useState<Theme>(initialTheme);
@@ -29,8 +36,11 @@ export function PreferencesControls({ initialTheme }: { initialTheme: Theme }) {
 
   function toggleTheme() {
     const next: Theme = theme === 'dark' ? 'light' : 'dark';
-    saveCookie(THEME_COOKIE, next);
-    document.documentElement.dataset.theme = next;
+    saveCookie(THEME_COOKIES[area], next);
+    // The theme lives on the wrapper of the area, not on <html>, so it follows the page between areas.
+    document.querySelectorAll<HTMLElement>('[data-theme]').forEach((el) => {
+      el.dataset.theme = next;
+    });
     setTheme(next);
   }
 

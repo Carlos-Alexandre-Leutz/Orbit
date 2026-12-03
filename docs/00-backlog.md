@@ -479,6 +479,13 @@ The basic online-store platform that the agent work sits on: sellers sign up and
 - T: Document the languages and the theme (PBI-79.md and the project state)
 - T: Answer API validation errors and send e-mails in the language of the user (needs a language column on the account and a migration)
 
+### PBI-80 [F1] Orbit look: dark by default and a new design
+- T: Add the Orbit look to the global styles (colors, aurora background, glass cards, gradient buttons, form fields and tables) and apply it to Orbit's pages without touching the stores
+- T: Make the theme belong to an area: dark by default on Orbit's pages, light by default in the stores, each remembered in its own cookie
+- T: Redesign the Orbit home page and the site header
+- T: Restyle the seller panel and the owner's area menus
+- T: Document the Orbit look (PBI-80.md and the project state)
+
 ## E16. Seller acquisition agent [cut]
 
 An agent that finds possible sellers on the internet, builds a demo store for each one, and invites them by e-mail with a link to claim the store and start the free month. Planning first: nothing is sent to anyone until the plan, the consent rules and the owner's approval of each batch exist. Decisions in [`ideas/seller-acquisition-agent.md`](ideas/seller-acquisition-agent.md).

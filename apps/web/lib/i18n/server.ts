@@ -1,12 +1,13 @@
 import { cookies, headers } from 'next/headers';
 import { messagesFor } from './catalog';
 import {
-  DEFAULT_THEME,
+  DEFAULT_THEMES,
   LOCALE_COOKIE,
-  THEME_COOKIE,
+  THEME_COOKIES,
   isLocale,
   isTheme,
   localeFromAcceptLanguage,
+  type Area,
   type Locale,
   type Theme,
 } from './config';
@@ -19,9 +20,10 @@ export async function getLocale(): Promise<Locale> {
   return localeFromAcceptLanguage((await headers()).get('accept-language'));
 }
 
-export async function getTheme(): Promise<Theme> {
-  const saved = (await cookies()).get(THEME_COOKIE)?.value;
-  return isTheme(saved) ? saved : DEFAULT_THEME;
+/** The theme of an area: the visitor's saved choice for it, or else the area's own default. */
+export async function getTheme(area: Area = 'site'): Promise<Theme> {
+  const saved = (await cookies()).get(THEME_COOKIES[area])?.value;
+  return isTheme(saved) ? saved : DEFAULT_THEMES[area];
 }
 
 /** The translator of a server component, in the language of the visitor. */

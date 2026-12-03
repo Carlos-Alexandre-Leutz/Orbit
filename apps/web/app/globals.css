@@ -10,8 +10,8 @@
 @custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --background: #08080f;
+  --foreground: #ededed;
 }
 
 @theme inline {
@@ -21,9 +21,10 @@
   --font-mono: var(--font-geist-mono);
 }
 
-:root[data-theme='dark'] {
+:root,
+[data-theme='dark'] {
   color-scheme: dark;
-  --background: #0a0a0a;
+  --background: #08080f;
   --foreground: #ededed;
 }
 
@@ -53,8 +54,10 @@ body {
  * the same classes now paint light surfaces, soft borders and dark text. A store's own color still comes
  * from --store-color above.
  */
-:root[data-theme='light'] {
+[data-theme='light'] {
   color-scheme: light;
+  --background: #ffffff;
+  --foreground: #171717;
   --color-gray-100: #111827;
   --color-gray-200: #1f2937;
   --color-gray-300: #374151;
@@ -73,7 +76,7 @@ body {
   --color-amber-900: #fde68a;
   --color-red-950: #fee2e2;
 }
-:root[data-theme='light'] .bg-black {
+[data-theme='light'] .bg-black {
   background-color: #ffffff;
 }
 
@@ -104,5 +107,247 @@ body {
   }
   50% {
     transform: translateY(-18px) scale(1.06);
+  }
+}
+
+/*
+ * Orbit's own look (home, header, and later the panel and the studio). It never touches a store's pages:
+ * those keep --store-color. The classes take their colors from the variables below, so they follow the theme.
+ */
+:root {
+  --orbit-from: #3b82f6;
+  --orbit-to: #8b5cf6;
+  --orbit-glass: rgb(255 255 255 / 0.04);
+  --orbit-glass-border: rgb(255 255 255 / 0.1);
+  --orbit-header: rgb(10 10 10 / 0.7);
+  --orbit-glow: 0.35;
+}
+[data-theme='light'] {
+  --orbit-glass: rgb(255 255 255 / 0.7);
+  --orbit-glass-border: rgb(17 24 39 / 0.08);
+  --orbit-header: rgb(255 255 255 / 0.75);
+  --orbit-glow: 0.22;
+}
+
+.orbit-font {
+  font-family: var(--font-geist-sans), system-ui, sans-serif;
+}
+
+/* Two soft colored lights that drift behind the content, like the screen shown while a demo store is made. */
+.orbit-aurora {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+}
+.orbit-aurora::before,
+.orbit-aurora::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  width: 28rem;
+  height: 28rem;
+  border-radius: 9999px;
+  filter: blur(80px);
+  opacity: var(--orbit-glow);
+  animation: demo-float 9s ease-in-out infinite;
+}
+.orbit-aurora::before {
+  top: -6rem;
+  left: -6rem;
+  background: var(--orbit-from);
+}
+.orbit-aurora::after {
+  top: 8rem;
+  right: -8rem;
+  background: var(--orbit-to);
+  animation-duration: 12s;
+  animation-direction: reverse;
+}
+
+.orbit-gradient-text {
+  background-image: linear-gradient(90deg, var(--orbit-from), var(--orbit-to));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.orbit-card {
+  background: var(--orbit-glass);
+  border: 1px solid var(--orbit-glass-border);
+  border-radius: 1rem;
+  backdrop-filter: blur(12px);
+  transition:
+    transform 0.2s ease,
+    border-color 0.2s ease,
+    box-shadow 0.2s ease;
+}
+.orbit-card:hover {
+  transform: translateY(-3px);
+  border-color: color-mix(in srgb, var(--orbit-from) 60%, transparent);
+  box-shadow: 0 12px 40px -12px color-mix(in srgb, var(--orbit-to) 55%, transparent);
+}
+
+.orbit-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 0.75rem;
+  padding: 0.75rem 1.5rem;
+  font-weight: 600;
+  transition:
+    transform 0.15s ease,
+    box-shadow 0.2s ease,
+    background-color 0.2s ease;
+}
+.orbit-btn:hover {
+  transform: translateY(-1px);
+}
+.orbit-btn-primary {
+  color: #fff;
+  background-image: linear-gradient(90deg, var(--orbit-from), var(--orbit-to));
+  box-shadow: 0 8px 28px -8px color-mix(in srgb, var(--orbit-to) 70%, transparent);
+}
+.orbit-btn-ghost {
+  border: 1px solid var(--orbit-glass-border);
+  background: var(--orbit-glass);
+  backdrop-filter: blur(12px);
+}
+.orbit-btn-ghost:hover {
+  border-color: color-mix(in srgb, var(--orbit-from) 60%, transparent);
+}
+
+.orbit-header {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  background: var(--orbit-header);
+  border-bottom: 1px solid var(--orbit-glass-border);
+  backdrop-filter: blur(16px);
+}
+.orbit-logo-mark {
+  display: inline-block;
+  height: 1.25rem;
+  width: 1.25rem;
+  border-radius: 9999px;
+  background-image: linear-gradient(135deg, var(--orbit-from), var(--orbit-to));
+  box-shadow: 0 0 16px color-mix(in srgb, var(--orbit-to) 60%, transparent);
+}
+
+.orbit-reveal {
+  animation: demo-fade-in 0.7s ease-out both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .orbit-aurora::before,
+  .orbit-aurora::after,
+  .orbit-reveal {
+    animation: none;
+  }
+  .orbit-card:hover,
+  .orbit-btn:hover {
+    transform: none;
+  }
+}
+
+/*
+ * Everything inside `.orbit-app` (Orbit's home, panel, studio, sign in and the legal pages) is dressed here once,
+ * from the classes the components already use, so a page needs no markup change to match the new look.
+ */
+.orbit-app {
+  background-image:
+    radial-gradient(
+      60rem 28rem at 8% -8%,
+      color-mix(in srgb, var(--orbit-from) calc(var(--orbit-glow) * 45%), transparent),
+      transparent
+    ),
+    radial-gradient(
+      50rem 26rem at 100% 0%,
+      color-mix(in srgb, var(--orbit-to) calc(var(--orbit-glow) * 45%), transparent),
+      transparent
+    );
+  background-repeat: no-repeat;
+}
+.orbit-app h1 {
+  letter-spacing: -0.02em;
+}
+.orbit-app .rounded-lg {
+  border-radius: 1rem;
+}
+/* Boxes with a border and no background of their own become glass cards. */
+.orbit-app .rounded-lg.border:not([class*='bg-']) {
+  background: var(--orbit-glass);
+  border-color: var(--orbit-glass-border);
+  backdrop-filter: blur(12px);
+}
+.orbit-app input:not([type='checkbox']):not([type='radio']),
+.orbit-app select,
+.orbit-app textarea {
+  border-radius: 0.625rem;
+  border-color: var(--orbit-glass-border);
+  background-color: var(--orbit-glass);
+  transition:
+    border-color 0.15s ease,
+    box-shadow 0.15s ease;
+}
+.orbit-app input:focus,
+.orbit-app select:focus,
+.orbit-app textarea:focus {
+  outline: none;
+  border-color: var(--orbit-from);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--orbit-from) 25%, transparent);
+}
+/* The main buttons take the gradient of Orbit. */
+.orbit-app .bg-blue-600 {
+  background-image: linear-gradient(90deg, var(--orbit-from), var(--orbit-to));
+  border-radius: 0.625rem;
+  box-shadow: 0 6px 20px -8px color-mix(in srgb, var(--orbit-to) 70%, transparent);
+  transition:
+    filter 0.15s ease,
+    transform 0.15s ease;
+}
+.orbit-app .bg-blue-600:hover:not(:disabled) {
+  filter: brightness(1.1);
+  transform: translateY(-1px);
+}
+.orbit-app .bg-green-600 {
+  border-radius: 0.625rem;
+}
+.orbit-app button.rounded.border,
+.orbit-app a.rounded.border {
+  border-radius: 0.625rem;
+}
+.orbit-app table {
+  border-collapse: separate;
+  border-spacing: 0;
+}
+.orbit-app th {
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--color-gray-400);
+}
+.orbit-app tbody tr {
+  transition: background-color 0.15s ease;
+}
+.orbit-app tbody tr:hover {
+  background: var(--orbit-glass);
+}
+.orbit-navlink {
+  display: block;
+  border-radius: 0.625rem;
+  padding: 0.375rem 0.75rem;
+  font-size: 0.875rem;
+  transition:
+    background-color 0.15s ease,
+    color 0.15s ease;
+}
+.orbit-navlink:hover {
+  background: color-mix(in srgb, var(--orbit-from) 14%, transparent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .orbit-app .bg-blue-600:hover:not(:disabled) {
+    transform: none;
   }
 }

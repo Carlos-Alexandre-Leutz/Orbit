@@ -17,7 +17,7 @@ export async function StoreHeader({ store }: { store: Store }) {
   const [user, t, theme] = await Promise.all([
     getCurrentUser(),
     getT(),
-    getTheme(),
+    getTheme('store'),
   ]);
   const shops = user !== null && user.role !== 'ADMIN';
   const [categories, cart] = await Promise.all([
@@ -75,7 +75,7 @@ export async function StoreHeader({ store }: { store: Store }) {
         </Link>
 
         <div className="flex items-center justify-end gap-4 text-sm md:order-3">
-          <PreferencesControls initialTheme={theme} />
+          <PreferencesControls initialTheme={theme} area="store" />
           {user ? (
             <div className="hidden text-right leading-tight sm:block">
               <p>
