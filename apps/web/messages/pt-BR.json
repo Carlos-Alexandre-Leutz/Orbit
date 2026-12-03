@@ -1,0 +1,48 @@
+{
+  "banner.simulated": "Loja simulada: os produtos e as pessoas são inventados e os pagamentos estão em modo de teste. Nada aqui é real.",
+
+  "prefs.language": "Idioma",
+  "prefs.language.en": "English",
+  "prefs.language.pt-BR": "Português",
+  "prefs.switchToDark": "Mudar para o modo escuro",
+  "prefs.switchToLight": "Mudar para o modo claro",
+
+  "auth.signIn": "Entrar",
+  "auth.signUp": "Cadastrar-se",
+  "auth.createAccount": "Criar conta",
+  "auth.signOut": "Sair",
+  "auth.signingOut": "Saindo...",
+  "auth.or": "ou",
+
+  "menu.main": "Principal",
+  "menu.cart": "Carrinho",
+  "menu.cartCount": "Carrinho ({count})",
+  "menu.orders": "Pedidos",
+  "menu.myAccount": "Minha conta",
+  "menu.myStore": "Minha loja",
+  "menu.panel": "Painel",
+  "menu.openStore": "Abrir uma loja",
+
+  "header.welcome": "Bem-vindo",
+  "header.hello": "Olá,",
+  "header.myOrders": "Meus pedidos",
+  "header.cartLabel": "Carrinho, {count} itens",
+  "header.search": "Buscar",
+  "header.searchLabel": "Buscar produtos",
+  "header.searchPlaceholder": "O que você procura?",
+  "header.categories": "Categorias",
+  "header.allProducts": "Todos os produtos",
+  "header.ownStoreNotice": "Você está vendo a sua loja.",
+  "header.backToPanel": "Voltar ao painel",
+  "header.storeSettings": "Configurações da loja",
+  "header.products": "Produtos",
+
+  "store.draftNotice": "Esta loja é um rascunho: só você a vê.",
+  "store.publishInPanel": "Publique no seu painel",
+  "store.unavailable": "{name} está indisponível",
+  "store.suspendedOwner": "O Orbit suspendeu esta loja. Fale com o Orbit para reabri-la.",
+  "store.closedForNow": "Esta loja está fechada por enquanto. Volte mais tarde.",
+  "store.notOpenYet": "{name} ainda não abriu",
+  "store.beingSetUp": "Esta loja está sendo montada. Volte em breve.",
+  "store.ownerSignIn": "É o dono da loja? Entre"
+}

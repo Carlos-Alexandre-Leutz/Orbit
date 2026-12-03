@@ -2,7 +2,10 @@ import type { Metadata } from 'next';
 import { Geist, Geist_Mono } from 'next/font/google';
 import './globals.css';
 import { AlertProvider } from '@/components/AlertProvider';
+import { I18nProvider } from '@/components/I18nProvider';
 import { SimulatedBanner } from '@/components/SimulatedBanner';
+import { messagesFor } from '@/lib/i18n/catalog';
+import { getLocale, getTheme } from '@/lib/i18n/server';
 
 const geistSans = Geist({
   variable: '--font-geist-sans',
@@ -19,21 +22,25 @@ export const metadata: Metadata = {
   description: 'A simulated store: invented products, test payments.',
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const [locale, theme] = await Promise.all([getLocale(), getTheme()]);
   return (
     <html
-      lang="en"
+      lang={locale}
+      data-theme={theme}
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col">
-        <AlertProvider>
-          <SimulatedBanner />
-          {children}
-        </AlertProvider>
+        <I18nProvider locale={locale} messages={messagesFor(locale)}>
+          <AlertProvider>
+            <SimulatedBanner />
+            {children}
+          </AlertProvider>
+        </I18nProvider>
       </body>
     </html>
   );

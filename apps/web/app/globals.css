@@ -6,6 +6,9 @@
   --font-mono: var(--font-geist-mono);
 }
 
+/* The theme is set on <html> by the root layout, from the visitor's cookie; "dark" is the scale as Tailwind ships it. */
+@custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
+
 :root {
   --background: #ffffff;
   --foreground: #171717;
@@ -18,11 +21,10 @@
   --font-mono: var(--font-geist-mono);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --background: #0a0a0a;
+  --foreground: #ededed;
 }
 
 body {
@@ -47,11 +49,11 @@ body {
 }
 
 /*
- * The storefront is light, like a real shop. The rest of the app is dark and its components use the gray
- * scale for dark surfaces, so inside a store the scale is turned around: the same classes now paint light
- * surfaces, soft borders and dark text. The store's own color still comes from --store-color above.
+ * The components use the gray scale for dark surfaces, so in the light theme the scale is turned around:
+ * the same classes now paint light surfaces, soft borders and dark text. A store's own color still comes
+ * from --store-color above.
  */
-.store-theme {
+:root[data-theme='light'] {
   color-scheme: light;
   --color-gray-100: #111827;
   --color-gray-200: #1f2937;
@@ -71,7 +73,7 @@ body {
   --color-amber-900: #fde68a;
   --color-red-950: #fee2e2;
 }
-.store-theme .bg-black {
+:root[data-theme='light'] .bg-black {
   background-color: #ffffff;
 }
 

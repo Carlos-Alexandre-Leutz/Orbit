@@ -1,0 +1,48 @@
+{
+  "banner.simulated": "Simulated store: the products and people are invented and payments are in test mode. Nothing here is real.",
+
+  "prefs.language": "Language",
+  "prefs.language.en": "English",
+  "prefs.language.pt-BR": "Português",
+  "prefs.switchToDark": "Switch to dark mode",
+  "prefs.switchToLight": "Switch to light mode",
+
+  "auth.signIn": "Sign in",
+  "auth.signUp": "Sign up",
+  "auth.createAccount": "Create account",
+  "auth.signOut": "Sign out",
+  "auth.signingOut": "Signing out...",
+  "auth.or": "or",
+
+  "menu.main": "Main",
+  "menu.cart": "Cart",
+  "menu.cartCount": "Cart ({count})",
+  "menu.orders": "Orders",
+  "menu.myAccount": "My account",
+  "menu.myStore": "My store",
+  "menu.panel": "Panel",
+  "menu.openStore": "Open a store",
+
+  "header.welcome": "Welcome",
+  "header.hello": "Hello,",
+  "header.myOrders": "My orders",
+  "header.cartLabel": "Cart, {count} items",
+  "header.search": "Search",
+  "header.searchLabel": "Search products",
+  "header.searchPlaceholder": "What are you looking for?",
+  "header.categories": "Categories",
+  "header.allProducts": "All products",
+  "header.ownStoreNotice": "You are viewing your store.",
+  "header.backToPanel": "Back to your panel",
+  "header.storeSettings": "Store settings",
+  "header.products": "Products",
+
+  "store.draftNotice": "This store is a draft: only you can see it.",
+  "store.publishInPanel": "Publish it in your panel",
+  "store.unavailable": "{name} is unavailable",
+  "store.suspendedOwner": "Orbit suspended this store. Contact Orbit to open it again.",
+  "store.closedForNow": "This store is closed for now. Come back later.",
+  "store.notOpenYet": "{name} is not open yet",
+  "store.beingSetUp": "This store is being set up. Come back soon.",
+  "store.ownerSignIn": "Store owner? Sign in"
+}

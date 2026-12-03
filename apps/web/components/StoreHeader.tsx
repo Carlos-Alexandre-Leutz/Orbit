@@ -3,16 +3,22 @@ import { getCurrentUser } from '@/lib/auth';
 import { getCart } from '@/lib/cart';
 import { formatPrice } from '@/lib/catalog';
 import { imageSrc } from '@/lib/images';
+import { getT, getTheme } from '@/lib/i18n/server';
 import { announcementFor } from '@/lib/shipping';
 import { getStoreCategories, type Store } from '@/lib/stores';
 import { LogoutButton } from './LogoutButton';
+import { PreferencesControls } from './PreferencesControls';
 
 /**
  * The top of a store, laid out like an ordinary online shop: a bar with the shipping offer, the search on the
  * left, the logo in the middle, the account and the cart on the right, and the categories underneath.
  */
 export async function StoreHeader({ store }: { store: Store }) {
-  const user = await getCurrentUser();
+  const [user, t, theme] = await Promise.all([
+    getCurrentUser(),
+    getT(),
+    getTheme(),
+  ]);
   const shops = user !== null && user.role !== 'ADMIN';
   const [categories, cart] = await Promise.all([
     getStoreCategories(store.slug),
@@ -25,18 +31,18 @@ export async function StoreHeader({ store }: { store: Store }) {
   const isOwner = user?.role === 'SELLER' && user.store?.slug === store.slug;
 
   return (
-    <header className="sticky top-0 z-30 border-b border-gray-700 bg-white">
+    <header className="sticky top-0 z-30 border-b border-gray-700 bg-background">
       {isOwner && (
         <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 bg-[#111827] px-4 py-2 text-sm text-white">
-          <span>You are viewing your store.</span>
+          <span>{t('header.ownStoreNotice')}</span>
           <Link href="/panel" className="font-semibold underline">
-            Back to your panel
+            {t('header.backToPanel')}
           </Link>
           <Link href="/panel/settings" className="underline">
-            Store settings
+            {t('header.storeSettings')}
           </Link>
           <Link href="/panel/products" className="underline">
-            Products
+            {t('header.products')}
           </Link>
         </div>
       )}
@@ -69,26 +75,27 @@ export async function StoreHeader({ store }: { store: Store }) {
         </Link>
 
         <div className="flex items-center justify-end gap-4 text-sm md:order-3">
+          <PreferencesControls initialTheme={theme} />
           {user ? (
             <div className="hidden text-right leading-tight sm:block">
               <p>
-                Hello, <strong>{first}</strong>
+                {t('header.hello')} <strong>{first}</strong>
               </p>
               <p className="space-x-2">
                 <Link href={`${base}/orders`} className="hover:underline">
-                  My orders
+                  {t('header.myOrders')}
                 </Link>
                 <Link href="/account" className="hover:underline">
-                  My account
+                  {t('menu.myAccount')}
                 </Link>
                 {user.role === 'SELLER' ? (
                   <Link href="/panel" className="hover:underline">
-                    Panel
+                    {t('menu.panel')}
                   </Link>
                 ) : (
                   user.role === 'CUSTOMER' && (
                     <Link href="/sell" className="hover:underline">
-                      Open a store
+                      {t('menu.openStore')}
                     </Link>
                   )
                 )}
@@ -96,20 +103,20 @@ export async function StoreHeader({ store }: { store: Store }) {
             </div>
           ) : (
             <div className="text-right leading-tight">
-              <p className="text-gray-400">Welcome</p>
+              <p className="text-gray-400">{t('header.welcome')}</p>
               <p>
                 <Link
                   href={`${base}/login`}
                   className="font-semibold hover:underline"
                 >
-                  Sign in
+                  {t('auth.signIn')}
                 </Link>{' '}
-                or{' '}
+                {t('auth.or')}{' '}
                 <Link
                   href={`${base}/register`}
                   className="font-semibold hover:underline"
                 >
-                  Sign up
+                  {t('auth.signUp')}
                 </Link>
               </p>
             </div>
@@ -118,7 +125,7 @@ export async function StoreHeader({ store }: { store: Store }) {
           {user?.role !== 'ADMIN' && (
             <Link
               href={`${base}/cart`}
-              aria-label={`Cart, ${cart?.itemCount ?? 0} items`}
+              aria-label={t('header.cartLabel', { count: cart?.itemCount ?? 0 })}
               className="relative rounded-full border border-gray-600 p-2 hover:bg-gray-800"
             >
               <svg
@@ -155,13 +162,13 @@ export async function StoreHeader({ store }: { store: Store }) {
           <input
             name="q"
             maxLength={100}
-            aria-label="Search products"
-            placeholder="What are you looking for?"
+            aria-label={t('header.searchLabel')}
+            placeholder={t('header.searchPlaceholder')}
             className="w-full rounded-l border border-gray-600 bg-transparent px-3 py-2 text-sm"
           />
           <button
             type="submit"
-            aria-label="Search"
+            aria-label={t('header.search')}
             className="rounded-r border border-l-0 border-gray-600 px-3 hover:bg-gray-800"
           >
             <svg
@@ -180,14 +187,14 @@ export async function StoreHeader({ store }: { store: Store }) {
       </div>
 
       {categories.length > 0 && (
-        <nav aria-label="Categories" className="border-t border-gray-700">
+        <nav aria-label={t('header.categories')} className="border-t border-gray-700">
           <ul className="mx-auto flex max-w-6xl gap-6 overflow-x-auto px-4 py-2 text-sm">
             <li>
               <Link
                 href={base}
                 className="whitespace-nowrap font-medium hover:underline"
               >
-                All products
+                {t('header.allProducts')}
               </Link>
             </li>
             {categories.map((category) => (
