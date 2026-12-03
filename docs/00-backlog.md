@@ -475,8 +475,9 @@ The basic online-store platform that the agent work sits on: sellers sign up and
 - T: Add the language and theme base: message catalogs in English and pt-BR, a translator, the language and theme cookies and the selector in both headers
 - T: Translate the storefront, cart, checkout, orders, sign-in, sign-up and account pages
 - T: Translate the seller panel
-- T: Translate the studio and the admin area, and answer API errors and send e-mails in the language of the user
+- T: Translate the studio and the admin area
 - T: Document the languages and the theme (PBI-79.md and the project state)
+- T: Answer API validation errors and send e-mails in the language of the user (needs a language column on the account and a migration)
 
 ## E16. Seller acquisition agent [cut]
 
