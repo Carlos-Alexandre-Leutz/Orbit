@@ -1,6 +1,6 @@
 # PBI-79: Inglês e português do Brasil, tema claro e escuro
 
-Pull requests: `feat/i18n-and-theme` → `staging` (base e cabeçalho) e os das tarefas seguintes.
+Branch do PBI: `pbi/79-languages-and-theme` → `staging` (um PR só, quando todas as tarefas estiverem feitas). Cada tarefa tem a própria branch `task/79-*` e o PR dela vai para a branch do PBI.
 
 ## Por que
 
