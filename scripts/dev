@@ -4,6 +4,7 @@
 #   scripts/dev test                       run only the checks the changed files need
 #   scripts/dev pr "feat: message" [paths] branch, commit, push and open a pull request to staging
 #   scripts/dev up [--built]               start the Docker stack in dependency order, reloading on save (the owner runs it)
+#   scripts/dev net                        let the Orbit containers reach the internet again (firewall rules; needs sudo; the owner runs it)
 #   scripts/dev classify                   read paths on stdin, print the checks they need (used by the tests)
 #   scripts/dev help
 #
@@ -18,7 +19,7 @@ cd "$(git rev-parse --show-toplevel)"
 BASE=origin/staging
 LOG_LINES=40
 
-usage() { sed -n '2,11p' "$0" | sed 's/^# \{0,1\}//'; }
+usage() { sed -n '2,12p' "$0" | sed 's/^# \{0,1\}//'; }
 
 # Node 20 is required by pnpm and by the commit hook; the machine default is 16.
 ensure_node() {
@@ -173,6 +174,31 @@ Written with AI assistance." --jq .html_url)
   echo "The merge is the owner's."
 }
 
+# The Docker network of the stack is recreated on every `down`/`up` (or when another project takes the
+# subnet), and this computer's firewall then drops its traffic until the rules are added again.
+# Idempotent: a rule that is already there is not added twice. Needs sudo, so only the owner runs it.
+cmd_net() {
+  local id bridge
+  id=$(docker network inspect orbit_default --format '{{.Id}}' 2>/dev/null || true)
+  if [[ -z "$id" ]]; then
+    echo "The network orbit_default does not exist yet. Run scripts/dev up first." >&2
+    exit 1
+  fi
+  bridge="br-${id:0:12}"
+  sudo sysctl -q net.bridge.bridge-nf-call-iptables=0 2>/dev/null || true
+  sudo iptables -C DOCKER-FORWARD -i "$bridge" -j ACCEPT 2>/dev/null \
+    || sudo iptables -I DOCKER-FORWARD -i "$bridge" -j ACCEPT
+  sudo iptables -C DOCKER-FORWARD -o "$bridge" -m conntrack --ctstate RELATED,ESTABLISHED -j ACCEPT 2>/dev/null \
+    || sudo iptables -I DOCKER-FORWARD -o "$bridge" -m conntrack --ctstate RELATED,ESTABLISHED -j ACCEPT
+  echo "Firewall rules for $bridge are in place."
+}
+
+# True when a container of the stack can open a connection to the internet.
+has_internet() {
+  "$@" exec -T ml python -c \
+    "import socket; socket.create_connection(('1.1.1.1', 443), timeout=4)" >/dev/null 2>&1
+}
+
 cmd_up() {
   # Default: the development stack (code mounted, reloads on save). `--built`: the images built from the code.
   local DC=(docker compose -f docker-compose.dev.yml) build=(--build)
@@ -195,6 +221,13 @@ cmd_up() {
     echo "The containers cannot reach each other (db:5432 timed out)." >&2
     echo "bridge-nf-call-iptables is $(cat /proc/sys/net/bridge/bridge-nf-call-iptables 2>/dev/null || echo unknown)." >&2
     echo "If it is 1, run: sudo sysctl net.bridge.bridge-nf-call-iptables=0 (it resets on reboot)." >&2
+    exit 1
+  fi
+
+  if ! has_internet "${DC[@]}"; then
+    echo "The containers cannot reach the internet (the AI model, the e-mail and the payments need it)." >&2
+    echo "Run: scripts/dev net   (it adds the firewall rules for this network; needs sudo)" >&2
+    echo "Then run scripts/dev up again." >&2
     exit 1
   fi
 
@@ -223,6 +256,7 @@ case "${1:-help}" in
   test) cmd_test ;;
   pr) shift; cmd_pr "$@" ;;
   up) shift; cmd_up "$@" ;;
+  net) cmd_net ;;
   classify) classify ;;
   help|-h|--help) usage ;;
   *) usage >&2; exit 1 ;;
