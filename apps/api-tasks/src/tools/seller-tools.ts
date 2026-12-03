@@ -318,7 +318,7 @@ export function createSellerTools(deps: {
   const createProduct = write<CreateProductDto>({
     name: 'seller.create_product',
     description:
-      'Creates a product. Needs a sku (3 to 40 characters, A-Z 0-9 - _), name, price in cents, stock and the slug of an existing category (list the categories first; create one if none fits).',
+      'Creates a product. Needs a sku (3 to 40 characters, UPPERCASE letters A-Z, digits 0-9, - or _), name, price in cents, stock and the slug of an existing category (list the categories first; create one if none fits).',
     inputSchema: object(
       {
         sku: { type: 'string' },
