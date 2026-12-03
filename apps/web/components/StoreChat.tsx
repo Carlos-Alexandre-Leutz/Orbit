@@ -6,6 +6,7 @@ import {
   newVisitorId,
   type StoreChatMessage,
 } from '@/lib/store-chat';
+import { useT } from './I18nProvider';
 
 const VISITOR_KEY = 'orbit.visitor';
 
@@ -27,6 +28,7 @@ function visitorId(): string {
  * products, prices, shipping and delivery. It cannot buy anything. The conversation lives in this page only.
  */
 export function StoreChat({ slug, name }: { slug: string; name: string }) {
+  const t = useT();
   const [open, setOpen] = useState(false);
   const [messages, setMessages] = useState<StoreChatMessage[]>([]);
   const [text, setText] = useState('');
@@ -47,7 +49,14 @@ export function StoreChat({ slug, name }: { slug: string; name: string }) {
     setMessages([...before, { role: 'user', content: question }]);
     setText('');
     setBusy(true);
-    const answer = await askStore(slug, id.current, question, before);
+    const answer = await askStore(
+      slug,
+      id.current,
+      question,
+      before,
+      undefined,
+      t,
+    );
     setMessages((now) => [...now, { role: 'assistant', content: answer.text }]);
     setBusy(false);
   }
@@ -56,7 +65,7 @@ export function StoreChat({ slug, name }: { slug: string; name: string }) {
     <>
       {open && (
         <section
-          aria-label={`Chat with ${name}`}
+          aria-label={t('chat.with', { name })}
           className="fixed bottom-24 right-4 z-40 flex h-[28rem] max-h-[70vh] w-[calc(100vw-2rem)] max-w-sm flex-col overflow-hidden rounded-lg border border-neutral-200 bg-white text-neutral-900 shadow-xl"
         >
           <header
@@ -66,10 +75,10 @@ export function StoreChat({ slug, name }: { slug: string; name: string }) {
               color: 'var(--store-on-color)',
             }}
           >
-            <span>Ask about {name}</span>
+            <span>{t('chat.askAbout', { name })}</span>
             <button
               type="button"
-              aria-label="Close chat"
+              aria-label={t('chat.close')}
               onClick={() => setOpen(false)}
               className="rounded px-2 text-lg leading-none"
             >
@@ -79,8 +88,7 @@ export function StoreChat({ slug, name }: { slug: string; name: string }) {
           <div className="flex-1 space-y-2 overflow-y-auto p-3 text-sm">
             {messages.length === 0 && (
               <p className="text-neutral-500">
-                Ask about products, prices, shipping or delivery time. I cannot
-                place orders: use the cart to buy.
+                {t('chat.intro')}
               </p>
             )}
             {messages.map((m, i) => (
@@ -95,7 +103,7 @@ export function StoreChat({ slug, name }: { slug: string; name: string }) {
                 {m.content}
               </p>
             ))}
-            {busy && <p className="text-neutral-500">Thinking…</p>}
+            {busy && <p className="text-neutral-500">{t('chat.thinking')}</p>}
             <div ref={end} />
           </div>
           <form onSubmit={send} className="flex gap-2 border-t p-2">
@@ -103,8 +111,8 @@ export function StoreChat({ slug, name }: { slug: string; name: string }) {
               value={text}
               onChange={(e) => setText(e.target.value)}
               maxLength={1000}
-              placeholder="Type your question"
-              aria-label="Your question"
+              placeholder={t('chat.placeholder')}
+              aria-label={t('chat.question')}
               className="min-w-0 flex-1 rounded border border-neutral-300 px-3 py-2 text-sm"
             />
             <button
@@ -116,14 +124,14 @@ export function StoreChat({ slug, name }: { slug: string; name: string }) {
                 color: 'var(--store-on-color)',
               }}
             >
-              Send
+              {t('chat.send')}
             </button>
           </form>
         </section>
       )}
       <button
         type="button"
-        aria-label={open ? 'Close chat' : `Ask ${name}`}
+        aria-label={open ? t('chat.close') : t('chat.ask', { name })}
         aria-expanded={open}
         onClick={() => setOpen((v) => !v)}
         className="fixed bottom-6 right-6 z-40 flex h-12 w-12 items-center justify-center rounded-full shadow-lg focus:outline-none focus:ring-2 focus:ring-offset-2"

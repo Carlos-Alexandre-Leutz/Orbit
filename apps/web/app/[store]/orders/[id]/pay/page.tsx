@@ -8,8 +8,11 @@ import { getCurrentUser } from '@/lib/auth';
 import { requireCustomer } from '@/lib/guard';
 import { getOrder } from '@/lib/orders';
 import { getStore } from '@/lib/stores';
+import { getT } from '@/lib/i18n/server';
 
-export const metadata = { title: 'Payment | Orbit' };
+export async function generateMetadata() {
+  return { title: (await getT())('meta.payment-orbit') };
+}
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -19,6 +22,7 @@ export default async function PayPage({
   params: Promise<{ store: string; id: string }>;
 }) {
   const { store: slug, id } = await params;
+  const t = await getT();
   await requireCustomer(`/${slug}/orders/${id}/pay`);
   if (!UUID.test(id)) notFound();
   const store = await getStore(slug);
@@ -50,15 +54,17 @@ export default async function PayPage({
         href={`/${store.slug}/orders/${order.id}`}
         className="text-sm text-blue-400 hover:underline"
       >
-        Back to the order
+        {t('pay.back')}
       </Link>
-      <h1 className="text-2xl font-bold">Pay for your order</h1>
+      <h1 className="text-2xl font-bold">{t('pay.title')}</h1>
       <ul className="divide-y divide-gray-800 rounded-lg border border-gray-700">
         {order.items.map((line) => (
           <li key={line.productId} className="flex justify-between gap-4 p-3">
             <span>
               {line.name}{' '}
-              <span className="text-gray-400">x {line.quantity}</span>
+              <span className="text-gray-400">
+                {t('cart.times', { quantity: line.quantity })}
+              </span>
             </span>
             <span>{formatPrice(line.lineTotalCents)}</span>
           </li>
@@ -66,17 +72,17 @@ export default async function PayPage({
         <li className="flex justify-between gap-4 p-3 text-sm text-gray-400">
           <span>
             {order.deliveryMethod === 'PICKUP'
-              ? 'Pickup at the store'
-              : 'Shipping'}
+              ? t('order.pickupAtStore')
+              : t('order.shipping')}
           </span>
           <span>
             {order.shippingCents === 0
-              ? 'Free'
+              ? t('order.free')
               : formatPrice(order.shippingCents)}
           </span>
         </li>
         <li className="flex justify-between gap-4 p-3 text-lg font-bold">
-          <span>Total</span>
+          <span>{t('pay.total')}</span>
           <span>{formatPrice(order.totalCents)}</span>
         </li>
       </ul>
@@ -85,7 +91,7 @@ export default async function PayPage({
           role="alert"
           className="rounded border border-gray-700 p-4 text-sm text-gray-400"
         >
-          This store is not accepting payments yet. Please come back later.
+          {t('pay.closed')}
         </p>
       ) : store.paymentProvider === 'mercadopago' && store.paymentPublicKey ? (
         <MercadoPagoPaymentForm

@@ -25,10 +25,10 @@ export interface ProductPage {
 }
 
 export const SORTS = [
-  { value: 'name', label: 'Name' },
-  { value: 'price_asc', label: 'Price: low to high' },
-  { value: 'price_desc', label: 'Price: high to low' },
-  { value: 'newest', label: 'Newest' },
+  { value: 'name', labelKey: 'sort.name' },
+  { value: 'price_asc', labelKey: 'sort.price_asc' },
+  { value: 'price_desc', labelKey: 'sort.price_desc' },
+  { value: 'newest', labelKey: 'sort.newest' },
 ] as const;
 
 export const PAGE_SIZE = 12;

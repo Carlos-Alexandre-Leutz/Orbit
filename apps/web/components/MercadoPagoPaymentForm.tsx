@@ -4,6 +4,7 @@ import { ErrorAlert } from '@/components/AlertProvider';
 import { errorMessage } from '@/lib/error-messages';
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
+import { useI18n } from './I18nProvider';
 
 /** The little of Mercado Pago's script (MercadoPago.js v2) that this form uses. */
 interface MpField {
@@ -72,6 +73,7 @@ export function MercadoPagoPaymentForm({
   subscription?: boolean;
 }) {
   const router = useRouter();
+  const { locale, t } = useI18n();
   const testMode = publicKey.startsWith('TEST-');
   const mp = useRef<MpInstance | null>(null);
   const [brand, setBrand] = useState<string | null>(null);
@@ -89,19 +91,19 @@ export function MercadoPagoPaymentForm({
       .then(() => {
         if (cancelled || !window.MercadoPago) return;
         const instance = new window.MercadoPago(publicKey, {
-          locale: 'en-US',
+          locale: locale === 'pt-BR' ? 'pt-BR' : 'en-US',
         });
         mp.current = instance;
         const number = instance.fields
-          .create('cardNumber', { placeholder: 'Card number' })
+          .create('cardNumber', { placeholder: t('payment.cardNumber') })
           .mount('mp-card-number');
         fields.push(
           number,
           instance.fields
-            .create('expirationDate', { placeholder: 'MM/YY' })
+            .create('expirationDate', { placeholder: t('payment.expirationPlaceholder') })
             .mount('mp-expiration'),
           instance.fields
-            .create('securityCode', { placeholder: 'CVV' })
+            .create('securityCode', { placeholder: t('payment.securityCodePlaceholder') })
             .mount('mp-code'),
         );
         number.on('binChange', ({ bin }) => {
@@ -113,18 +115,18 @@ export function MercadoPagoPaymentForm({
         });
         setReady(true);
       })
-      .catch(() => setError('The payment form could not be loaded. Reload.'));
+      .catch(() => setError(t('payment.loadError')));
     return () => {
       cancelled = true;
       fields.forEach((field) => field.unmount());
     };
-  }, [publicKey]);
+  }, [publicKey, locale, t]);
 
   async function pay(event: React.FormEvent) {
     event.preventDefault();
     if (!mp.current) return;
     if (!subscription && !brand) {
-      setError('Check the card number.');
+      setError(t('payment.checkNumber'));
       return;
     }
     setBusy(true);
@@ -139,7 +141,7 @@ export function MercadoPagoPaymentForm({
         })
       ).id;
     } catch {
-      setError('Check the card details.');
+      setError(t('payment.checkCard'));
       setBusy(false);
       return;
     }
@@ -169,10 +171,10 @@ export function MercadoPagoPaymentForm({
         message?: string;
       } | null;
       setError(
-        errorMessage(data, 'The payment did not go through. Try another card.'),
+        errorMessage(data, t('payment.failed'), t),
       );
     } catch {
-      setError('The server is not reachable. Try again.');
+      setError(t('common.error.unreachable'));
     }
     setBusy(false);
   }
@@ -185,12 +187,11 @@ export function MercadoPagoPaymentForm({
     >
       {testMode && (
         <p className="rounded bg-amber-900/40 p-3 text-sm text-amber-200">
-          Test mode: no real money moves. Use the test cards from Mercado
-          Pago&apos;s documentation.
+          {t('payment.mpTestNotice')}
         </p>
       )}
       <label className="block space-y-1 text-sm">
-        Name on the card
+        {t('payment.nameOnCard')}
         <input
           className={input}
           value={name}
@@ -201,21 +202,21 @@ export function MercadoPagoPaymentForm({
         />
       </label>
       <div className="space-y-1 text-sm">
-        <p>Card number</p>
+        <p>{t('payment.cardNumber')}</p>
         <div id="mp-card-number" className={FIELD_BOX} />
       </div>
       <div className="grid grid-cols-2 gap-3 text-sm">
         <div className="space-y-1">
-          <p>Expiration</p>
+          <p>{t('payment.expiration')}</p>
           <div id="mp-expiration" className={FIELD_BOX} />
         </div>
         <div className="space-y-1">
-          <p>Security code</p>
+          <p>{t('payment.securityCode')}</p>
           <div id="mp-code" className={FIELD_BOX} />
         </div>
       </div>
       <label className="block space-y-1 text-sm">
-        CPF of the card holder
+        {t('payment.cpf')}
         <input
           className={input}
           value={cpf}
@@ -226,7 +227,7 @@ export function MercadoPagoPaymentForm({
         />
       </label>
       <label className="block space-y-1 text-sm">
-        E-mail
+        {t('payment.email')}
         <input
           type="email"
           className={input}
@@ -244,11 +245,13 @@ export function MercadoPagoPaymentForm({
       >
         {busy
           ? subscription
-            ? 'Starting...'
-            : 'Paying...'
+            ? t('payment.starting')
+            : t('payment.paying')
           : subscription
-            ? (totalLabel ?? 'Start free trial')
-            : `Pay ${totalLabel}${testMode ? ' (test)' : ''}`}
+            ? (totalLabel ?? t('payment.startTrial'))
+            : t(testMode ? 'payment.payTest' : 'payment.pay', {
+                total: totalLabel ?? '',
+              })}
       </button>
     </form>
   );

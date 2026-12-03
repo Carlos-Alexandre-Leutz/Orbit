@@ -2,17 +2,19 @@
 
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
+import type { MessageKey } from '@/lib/i18n/catalog';
+import { useT } from './I18nProvider';
 
 /** What the visitor reads while the demo store is made: it takes a few seconds, and this says why. */
-const STEPS = [
-  'Creating your store…',
-  'Setting up your shop window…',
-  'Stocking the shelves with products…',
-  'Organizing categories and prices…',
-  'Adding a few sales to your history…',
-  'Building your e-commerce site…',
-  'Training your sales assistant…',
-  'Putting the finishing touches…',
+const STEPS: MessageKey[] = [
+  'demo.step1',
+  'demo.step2',
+  'demo.step3',
+  'demo.step4',
+  'demo.step5',
+  'demo.step6',
+  'demo.step7',
+  'demo.step8',
 ];
 
 const STEP_MS = 2200;
@@ -22,6 +24,7 @@ const MIN_MS = 6000;
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 function BuildingScreen() {
+  const t = useT();
   const [step, setStep] = useState(0);
 
   useEffect(() => {
@@ -57,7 +60,7 @@ function BuildingScreen() {
         className="relative max-w-md text-2xl font-semibold text-white"
         style={{ animation: 'demo-fade-in 0.5s ease-out both' }}
       >
-        {STEPS[step]}
+        {t(STEPS[step]!)}
       </p>
       <div className="relative h-1.5 w-64 overflow-hidden rounded bg-gray-800">
         <div
@@ -68,7 +71,7 @@ function BuildingScreen() {
         />
       </div>
       <p className="relative text-sm text-gray-400">
-        This only takes a moment. You will land on your store&apos;s home page.
+        {t('demo.moment')}
       </p>
     </div>
   );
@@ -77,6 +80,7 @@ function BuildingScreen() {
 /** "Try without signing up": starts a demo store (or returns to the one already started) and opens its site. */
 export function TryDemoButton() {
   const router = useRouter();
+  const t = useT();
   const [busy, setBusy] = useState(false);
   const [building, setBuilding] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -97,7 +101,7 @@ export function TryDemoButton() {
         const message = Array.isArray(data?.message)
           ? data.message.join(', ')
           : data?.message;
-        setError(message ?? 'The demo could not be started. Please try again.');
+        setError(message ?? t('demo.failed'));
         setBusy(false);
         setBuilding(false);
         return;
@@ -108,7 +112,7 @@ export function TryDemoButton() {
       router.replace(`/${data.store.slug}`);
       router.refresh();
     } catch {
-      setError('The server is not reachable. Please try again.');
+      setError(t('common.error.unreachable'));
       setBusy(false);
       setBuilding(false);
     }
@@ -123,7 +127,7 @@ export function TryDemoButton() {
         disabled={busy}
         className="rounded border border-gray-500 px-6 py-3 font-semibold hover:bg-gray-800 disabled:opacity-50"
       >
-        {busy ? 'Preparing your demo store…' : 'Try without signing up'}
+        {busy ? t('demo.preparing') : t('demo.try')}
       </button>
       {error && (
         <p role="alert" className="text-sm text-red-400">

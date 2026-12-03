@@ -5,8 +5,11 @@ import { bffRequest } from '@/lib/bff';
 import type { Product } from '@/lib/catalog';
 import { getOwnCategories } from '@/lib/panel';
 import { requireSeller } from '@/lib/guard';
+import { getT } from '@/lib/i18n/server';
 
-export const metadata = { title: 'Edit product | Orbit Supply Co.' };
+export async function generateMetadata() {
+  return { title: (await getT())('meta.edit-product-orbit-supply-co') };
+}
 
 export default async function EditProductPage({
   params,
@@ -15,9 +18,10 @@ export default async function EditProductPage({
 }) {
   const { id } = await params;
   await requireSeller(`/panel/products/${id}/edit`);
-  const [product, categories] = await Promise.all([
+  const [product, categories, t] = await Promise.all([
     bffRequest<Product>(`/products/${encodeURIComponent(id)}`),
     getOwnCategories(),
+    getT(),
   ]);
   if (product.status === 404 || product.status === 400) notFound();
   return (
@@ -26,9 +30,9 @@ export default async function EditProductPage({
         href="/panel/products"
         className="text-sm text-blue-400 hover:underline"
       >
-        Back to the products
+        {t('panel.products.back')}
       </Link>
-      <h1 className="text-2xl font-bold">Edit product</h1>
+      <h1 className="text-2xl font-bold">{t('panel.products.edit.title')}</h1>
       {product.ok && categories ? (
         <ProductForm
           // A product that still uses an old shared category keeps it in the list.
@@ -41,7 +45,7 @@ export default async function EditProductPage({
         />
       ) : (
         <p role="alert" className="text-red-400">
-          The product could not be loaded.
+          {t('panel.products.productError')}
         </p>
       )}
     </main>

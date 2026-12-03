@@ -2,6 +2,7 @@
 
 import { useRouter } from 'next/navigation';
 import { ChangeEvent, useState } from 'react';
+import { useT } from './I18nProvider';
 
 interface Row {
   line: number;
@@ -31,6 +32,7 @@ const money = (cents: number) => `$${(cents / 100).toFixed(2)}`;
 /** Reads a CSV file in the browser, asks the server to check it, and imports only after the seller says so. */
 export function ProductImport() {
   const router = useRouter();
+  const t = useT();
   const [csv, setCsv] = useState('');
   const [preview, setPreview] = useState<Preview | null>(null);
   const [result, setResult] = useState<Result | null>(null);
@@ -56,12 +58,12 @@ export function ProductImport() {
         const message = Array.isArray(data?.message)
           ? data.message.join(', ')
           : data?.message;
-        setError(message ?? 'The file could not be read.');
+        setError(message ?? t('import.readError'));
         return null;
       }
       return data;
     } catch {
-      setError('The server is not reachable. Try again.');
+      setError(t('common.error.unreachable'));
       return null;
     } finally {
       setBusy(false);
@@ -95,7 +97,7 @@ export function ProductImport() {
         accept=".csv,text/csv"
         onChange={onFile}
         disabled={busy}
-        aria-label="CSV file"
+        aria-label={t('import.fileLabel')}
         className="text-sm"
       />
       {error && (
@@ -106,9 +108,12 @@ export function ProductImport() {
       {preview && (
         <section className="space-y-3">
           <p className="text-sm">
-            {preview.valid} ready to import, {preview.invalid} with problems
+            {t('import.summary', {
+              valid: preview.valid,
+              invalid: preview.invalid,
+            })}
             {preview.fileIssues.length > 0
-              ? `, ${preview.fileIssues.length} lines the file could not read`
+              ? t('import.summaryIssues', { count: preview.fileIssues.length })
               : ''}
             .
           </p>
@@ -116,12 +121,12 @@ export function ProductImport() {
             <table className="w-full text-left text-sm">
               <thead className="text-gray-400">
                 <tr>
-                  <th className="py-1 pr-3">Line</th>
-                  <th className="pr-3">SKU</th>
-                  <th className="pr-3">Name</th>
-                  <th className="pr-3">Price</th>
-                  <th className="pr-3">Stock</th>
-                  <th>Category / problem</th>
+                  <th className="py-1 pr-3">{t('import.line')}</th>
+                  <th className="pr-3">{t('panel.products.sku')}</th>
+                  <th className="pr-3">{t('panel.products.name')}</th>
+                  <th className="pr-3">{t('panel.products.price')}</th>
+                  <th className="pr-3">{t('panel.products.stock')}</th>
+                  <th>{t('import.categoryOrProblem')}</th>
                 </tr>
               </thead>
               <tbody>
@@ -159,20 +164,26 @@ export function ProductImport() {
             disabled={busy || preview.valid === 0}
             className="rounded bg-blue-600 px-4 py-2 text-sm text-white disabled:opacity-50"
           >
-            Import {preview.valid} product{preview.valid === 1 ? '' : 's'}
+            {t(
+              preview.valid === 1 ? 'import.button.one' : 'import.button.other',
+              { count: preview.valid },
+            )}
           </button>
         </section>
       )}
       {result && (
         <section className="space-y-2 text-sm">
           <p className="font-semibold text-green-400">
-            {result.created} product{result.created === 1 ? '' : 's'} imported.
+            {t(
+              result.created === 1 ? 'import.done.one' : 'import.done.other',
+              { count: result.created },
+            )}
           </p>
           {result.failed.length > 0 && (
             <ul className="list-disc pl-5 text-red-400">
               {result.failed.map((f) => (
                 <li key={f.line}>
-                  Line {f.line}: {f.message}
+                  {t('import.lineMessage', { line: f.line, message: f.message })}
                 </li>
               ))}
             </ul>

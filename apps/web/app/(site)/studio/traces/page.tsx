@@ -1,61 +1,66 @@
 import Link from 'next/link';
 import { adminPath, getAdminTraces } from '@/lib/admin';
+import { getT } from '@/lib/i18n/server';
 
-export const metadata = { title: 'Executions | Orbit admin' };
+export async function generateMetadata() {
+  return { title: (await getT())('meta.executions-orbit-admin') };
+}
 
 export default async function TracesPage() {
   const base = adminPath();
-  const traces = await getAdminTraces();
+  const [traces, t] = await Promise.all([getAdminTraces(), getT()]);
   if (!base || !traces) {
     return (
       <p role="alert" className="text-red-400">
-        The executions could not be loaded. Try again in a moment.
+        {t('admin.traces.loadError')}
       </p>
     );
   }
   return (
     <div className="space-y-5">
-      <h1 className="text-2xl font-bold">Executions</h1>
+      <h1 className="text-2xl font-bold">{t('admin.traces.title')}</h1>
       <p className="text-sm text-gray-400">
-        The latest requests whose trace was kept (it needs MongoDB and expires
-        after 30 days). Open one to see it step by step.
+        {t('admin.traces.intro')}
       </p>
       {traces.length === 0 ? (
         <p className="text-gray-400">
-          No trace yet. Without a <code>MONGO_URL</code> traces are not kept;
-          the audit trail still lists the tool calls.
+          {t('admin.traces.none1')} <code>MONGO_URL</code>{' '}
+          {t('admin.traces.none2')}
         </p>
       ) : (
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
             <thead className="text-gray-400">
               <tr>
-                <th className="py-2 pr-3">When (UTC)</th>
-                <th className="pr-3">Request</th>
-                <th className="pr-3">Status</th>
-                <th className="pr-3">Time</th>
-                <th className="pr-3">Steps</th>
-                <th>Id</th>
+                <th className="py-2 pr-3">{t('admin.logs.when')}</th>
+                <th className="pr-3">{t('admin.traces.request')}</th>
+                <th className="pr-3">{t('admin.col.status')}</th>
+                <th className="pr-3">{t('admin.logs.time')}</th>
+                <th className="pr-3">{t('admin.traces.steps')}</th>
+                <th>{t('admin.traces.id')}</th>
               </tr>
             </thead>
             <tbody>
-              {traces.map((t) => (
-                <tr key={t.correlationId} className="border-t border-gray-700">
+              {traces.map((trace) => (
+                <tr
+                  key={trace.correlationId}
+                  className="border-t border-gray-700"
+                >
                   <td className="py-2 pr-3 whitespace-nowrap">
-                    {t.startedAt.replace('T', ' ').slice(0, 19)}
+                    {trace.startedAt.replace('T', ' ').slice(0, 19)}
                   </td>
                   <td className="pr-3">
-                    {t.method} {t.route}
+                    {trace.method} {trace.route}
                   </td>
-                  <td className="pr-3">{t.status}</td>
-                  <td className="pr-3">{t.durationMs} ms</td>
-                  <td className="pr-3">{t.steps}</td>
+                  <td className="pr-3">{trace.status}</td>
+                  <td className="pr-3">{trace.durationMs} ms</td>
+                  <td className="pr-3">{trace.steps}</td>
                   <td>
                     <Link
-                      href={`/${base}/traces/${encodeURIComponent(t.correlationId)}`}
+                      href={`/${base}/traces/${encodeURIComponent(trace.correlationId)}`}
                       className="font-mono text-xs text-blue-400 hover:underline"
                     >
-                      {t.correlationId.slice(0, 12)}
+                      {trace.correlationId.slice(0, 12)}
                     </Link>
                   </td>
                 </tr>

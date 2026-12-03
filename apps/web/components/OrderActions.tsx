@@ -5,9 +5,15 @@ import { errorMessage } from '@/lib/error-messages';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useState } from 'react';
+import type { Translator } from '@/lib/i18n/translate';
 import { canCancel, canPay, type OrderStatus } from '@/lib/orders-shared';
+import { useT } from './I18nProvider';
 
-async function post(path: string, body?: object): Promise<string | null> {
+async function post(
+  t: Translator,
+  path: string,
+  body?: object,
+): Promise<string | null> {
   try {
     const response = await fetch(path, {
       method: 'POST',
@@ -18,9 +24,9 @@ async function post(path: string, body?: object): Promise<string | null> {
     const data = (await response.json().catch(() => null)) as {
       message?: string;
     } | null;
-    return errorMessage(data, 'Something went wrong. Try again.');
+    return errorMessage(data, t('common.error.generic'), t);
   } catch {
-    return 'The server is not reachable. Try again.';
+    return t('common.error.unreachable');
   }
 }
 
@@ -35,6 +41,7 @@ export function OrderActions({
   role: 'CUSTOMER' | 'SELLER' | 'ADMIN';
 }) {
   const router = useRouter();
+  const t = useT();
   const pathname = usePathname();
   const [busy, setBusy] = useState(false);
   const [confirming, setConfirming] = useState(false);
@@ -59,27 +66,27 @@ export function OrderActions({
           href={`${payPath}`}
           className="inline-block rounded bg-blue-600 px-4 py-2 font-semibold text-white hover:bg-blue-500"
         >
-          Pay now
+          {t('order.payNow')}
         </Link>
       )}
       {canCancel(role, status) &&
         (confirming ? (
           <div className="flex items-center gap-3 text-sm">
-            <span>Cancel this order?</span>
+            <span>{t('order.cancelAsk')}</span>
             <button
               type="button"
               disabled={busy}
-              onClick={() => run(() => post(`${base}/cancel`))}
+              onClick={() => run(() => post(t, `${base}/cancel`))}
               className="rounded border border-red-500 px-3 py-1 text-red-400 hover:bg-gray-800 disabled:opacity-60"
             >
-              Yes, cancel it
+              {t('order.cancelYes')}
             </button>
             <button
               type="button"
               onClick={() => setConfirming(false)}
               className="hover:underline"
             >
-              Keep it
+              {t('order.cancelKeep')}
             </button>
           </div>
         ) : (
@@ -88,7 +95,7 @@ export function OrderActions({
             onClick={() => setConfirming(true)}
             className="rounded border border-gray-500 px-3 py-1 text-sm hover:bg-gray-800"
           >
-            Cancel order
+            {t('order.cancel')}
           </button>
         ))}
       <ErrorAlert error={error} />

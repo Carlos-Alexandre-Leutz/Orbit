@@ -7,8 +7,11 @@ import { bffRequest } from '@/lib/bff';
 import { formatPrice, type Product } from '@/lib/catalog';
 import { imageSrc } from '@/lib/images';
 import { getStore } from '@/lib/stores';
+import { getT } from '@/lib/i18n/server';
 
-export const metadata = { title: 'Product | Orbit' };
+export async function generateMetadata() {
+  return { title: (await getT())('meta.product-orbit') };
+}
 
 export default async function ProductPage({
   params,
@@ -16,6 +19,7 @@ export default async function ProductPage({
   params: Promise<{ store: string; id: string }>;
 }) {
   const { store: slug, id } = await params;
+  const t = await getT();
   const store = await getStore(slug);
   if (!store) notFound();
   const result = await bffRequest<Product>(
@@ -27,7 +31,7 @@ export default async function ProductPage({
     return (
       <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-8">
         <p role="alert" className="text-red-400">
-          The product could not be loaded. Try again in a moment.
+          {t('product.loadError')}
         </p>
       </main>
     );
@@ -43,7 +47,7 @@ export default async function ProductPage({
         href={`/${store.slug}`}
         className="text-sm text-blue-400 hover:underline"
       >
-        Back to {store.name}
+        {t('product.backTo', { name: store.name })}
       </Link>
       <div className="grid gap-8 md:grid-cols-2">
         <div className="space-y-2">
@@ -62,7 +66,10 @@ export default async function ProductPage({
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img
                         src={imageSrc(id)}
-                        alt={`${product.name}, picture ${i + 2}`}
+                        alt={t('product.pictureAlt', {
+                          name: product.name,
+                          number: i + 2,
+                        })}
                         className="h-20 w-20 rounded border border-gray-700 object-cover"
                       />
                     </li>
@@ -95,9 +102,9 @@ export default async function ProductPage({
             signedIn={Boolean(user)}
           />
           <p className="whitespace-pre-line text-gray-300">
-            {product.description || 'No description.'}
+            {product.description || t('product.noDescription')}
           </p>
-          <p className="text-xs text-gray-500">SKU {product.sku}</p>
+          <p className="text-xs text-gray-500">{t('product.sku', { sku: product.sku })}</p>
         </div>
       </div>
     </main>

@@ -5,10 +5,16 @@ import { errorMessage } from '@/lib/error-messages';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
+import type { Translator } from '@/lib/i18n/translate';
+import { useT } from './I18nProvider';
 
 const field = 'w-full p-2 border border-gray-300 rounded bg-transparent';
 
-async function send(path: string, body: object): Promise<string | null> {
+async function send(
+  t: Translator,
+  path: string,
+  body: object,
+): Promise<string | null> {
   try {
     const response = await fetch(path, {
       method: 'POST',
@@ -19,9 +25,9 @@ async function send(path: string, body: object): Promise<string | null> {
     const data = (await response.json().catch(() => null)) as {
       message?: string;
     } | null;
-    return errorMessage(data, 'Something went wrong. Try again.');
+    return errorMessage(data, t('common.error.generic'), t);
   } catch {
-    return 'The server is not reachable. Try again.';
+    return t('common.error.unreachable');
   }
 }
 
@@ -39,6 +45,7 @@ export function LoginForm({
   store?: FormStore;
 }) {
   const router = useRouter();
+  const t = useT();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -48,7 +55,10 @@ export function LoginForm({
     event.preventDefault();
     setBusy(true);
     setError(null);
-    const failure = await send('/api/session/login', { email, password });
+    const failure = await send(t, '/api/session/login', {
+      email,
+      password,
+    });
     if (failure) {
       setError(failure);
       setBusy(false);
@@ -62,18 +72,18 @@ export function LoginForm({
     <main className="flex flex-1 flex-col items-center justify-center p-8">
       <div className="w-full max-w-md p-8 space-y-6 bg-black rounded shadow-md">
         <h1 className="text-2xl font-bold text-center">
-          {store ? `Sign in to ${store.name}` : 'Sign in'}
+          {store ? t('auth.signInTo', { name: store.name }) : t('auth.signIn')}
         </h1>
         {store && (
           <p className="text-center text-sm text-gray-400">
-            Your Orbit account works in every store.
+            {t('auth.worksEverywhere')}
           </p>
         )}
         <form onSubmit={submit} className="space-y-4">
           <input
             type="email"
-            placeholder="E-mail"
-            aria-label="E-mail"
+            placeholder={t('auth.email')}
+            aria-label={t('auth.email')}
             className={field}
             value={email}
             onChange={(e) => setEmail(e.target.value)}
@@ -81,8 +91,8 @@ export function LoginForm({
           />
           <input
             type="password"
-            placeholder="Password"
-            aria-label="Password"
+            placeholder={t('auth.password')}
+            aria-label={t('auth.password')}
             className={field}
             value={password}
             onChange={(e) => setPassword(e.target.value)}
@@ -94,7 +104,7 @@ export function LoginForm({
             disabled={busy}
             className="w-full p-2 bg-blue-600 text-white rounded hover:bg-blue-700 disabled:opacity-60"
           >
-            {busy ? 'Signing in...' : 'Sign In'}
+            {busy ? t('auth.signingIn') : t('auth.signInButton')}
           </button>
         </form>
         <div className="flex justify-between text-sm text-blue-500 mt-4">
@@ -102,12 +112,12 @@ export function LoginForm({
             <Link
               href={`/${store.slug}/register?next=${encodeURIComponent(next)}`}
             >
-              Create an account to shop
+              {t('auth.createToShop')}
             </Link>
           ) : (
-            <Link href="/sell">Create an Orbit account</Link>
+            <Link href="/sell">{t('auth.createOrbit')}</Link>
           )}
-          <Link href="/forgot-password">Forgot Password</Link>
+          <Link href="/forgot-password">{t('auth.forgot')}</Link>
         </div>
       </div>
     </main>
@@ -121,12 +131,13 @@ function Fields({
   values: { name: string; email: string; password: string; confirm: string };
   set: (key: 'name' | 'email' | 'password' | 'confirm', v: string) => void;
 }) {
+  const t = useT();
   return (
     <>
       <input
         type="text"
-        placeholder="Full Name"
-        aria-label="Full Name"
+        placeholder={t('auth.fullName')}
+        aria-label={t('auth.fullName')}
         className={field}
         value={values.name}
         onChange={(e) => set('name', e.target.value)}
@@ -134,8 +145,8 @@ function Fields({
       />
       <input
         type="email"
-        placeholder="E-mail"
-        aria-label="E-mail"
+        placeholder={t('auth.email')}
+        aria-label={t('auth.email')}
         className={field}
         value={values.email}
         onChange={(e) => set('email', e.target.value)}
@@ -143,8 +154,8 @@ function Fields({
       />
       <input
         type="password"
-        placeholder="Password (8 to 72 characters)"
-        aria-label="Password"
+        placeholder={t('auth.passwordHint')}
+        aria-label={t('auth.password')}
         className={field}
         value={values.password}
         onChange={(e) => set('password', e.target.value)}
@@ -154,8 +165,8 @@ function Fields({
       />
       <input
         type="password"
-        placeholder="Confirm Password"
-        aria-label="Confirm Password"
+        placeholder={t('auth.confirmPassword')}
+        aria-label={t('auth.confirmPassword')}
         className={field}
         value={values.confirm}
         onChange={(e) => set('confirm', e.target.value)}
@@ -176,6 +187,7 @@ export function CustomerSignUpForm({
   next: string;
 }) {
   const router = useRouter();
+  const t = useT();
   const [values, setValues] = useState(EMPTY);
   const [marketing, setMarketing] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -185,11 +197,11 @@ export function CustomerSignUpForm({
     event.preventDefault();
     setError(null);
     if (values.password !== values.confirm) {
-      setError('The passwords do not match.');
+      setError(t('auth.mismatch'));
       return;
     }
     setBusy(true);
-    const failure = await send('/api/session/register', {
+    const failure = await send(t, '/api/session/register', {
       name: values.name,
       email: values.email,
       password: values.password,
@@ -210,11 +222,10 @@ export function CustomerSignUpForm({
     <main className="flex flex-1 flex-col items-center justify-center p-8">
       <div className="w-full max-w-md p-8 space-y-6 bg-black rounded shadow-md">
         <h1 className="text-2xl font-bold text-center">
-          Create your account to shop at {store.name}
+          {t('auth.createToShopAt', { name: store.name })}
         </h1>
         <p className="text-center text-sm text-gray-400">
-          One Orbit account works in every store: you will find your orders from
-          all of them in one place.
+          {t('auth.oneAccount')}
         </p>
         <form onSubmit={submit} className="space-y-4">
           <Fields
@@ -227,7 +238,7 @@ export function CustomerSignUpForm({
               checked={marketing}
               onChange={(e) => setMarketing(e.target.checked)}
             />
-            Send me news and offers from {store.name} (optional)
+            {t('auth.marketing', { name: store.name })}
           </label>
           {error && (
             <p role="alert" className="text-sm text-red-400">
@@ -237,19 +248,19 @@ export function CustomerSignUpForm({
                   href={`/${store.slug}/login?next=${encodeURIComponent(next)}`}
                   className="underline"
                 >
-                  Sign in to {store.name}
+                  {t('auth.signInTo', { name: store.name })}
                 </Link>
               )}
             </p>
           )}
           <p className="text-xs text-gray-400">
-            By creating an account you agree to the{' '}
+            {t('auth.agree')}{' '}
             <Link href="/terms" className="underline">
-              Terms of Use
+              {t('legal.terms')}
             </Link>{' '}
-            and the{' '}
+            {t('auth.and')}{' '}
             <Link href="/privacy" className="underline">
-              Privacy Policy
+              {t('legal.privacy')}
             </Link>
             .
           </p>
@@ -258,16 +269,16 @@ export function CustomerSignUpForm({
             disabled={busy}
             className="w-full p-2 bg-green-600 text-white rounded hover:bg-green-700 transition-colors disabled:opacity-60"
           >
-            {busy ? 'Creating...' : 'Create account'}
+            {busy ? t('auth.creating') : t('auth.createAccount')}
           </button>
         </form>
         <p className="text-center text-sm mt-4">
-          Already have an account?{' '}
+          {t('auth.haveAccount')}{' '}
           <Link
             href={`/${store.slug}/login?next=${encodeURIComponent(next)}`}
             className="text-blue-500"
           >
-            Sign in
+            {t('auth.signIn')}
           </Link>
         </p>
       </div>
@@ -278,6 +289,7 @@ export function CustomerSignUpForm({
 /** Creating an Orbit account: the account is the store. The store is named afterwards, inside the panel. */
 export function SellerSignUpForm() {
   const router = useRouter();
+  const t = useT();
   const [values, setValues] = useState(EMPTY);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -286,11 +298,11 @@ export function SellerSignUpForm() {
     event.preventDefault();
     setError(null);
     if (values.password !== values.confirm) {
-      setError('The passwords do not match.');
+      setError(t('auth.mismatch'));
       return;
     }
     setBusy(true);
-    const failure = await send('/api/session/register', {
+    const failure = await send(t, '/api/session/register', {
       name: values.name,
       email: values.email,
       password: values.password,
@@ -309,11 +321,10 @@ export function SellerSignUpForm() {
     <main className="flex flex-1 flex-col items-center justify-center p-8">
       <div className="w-full max-w-md p-8 space-y-6 bg-black rounded shadow-md">
         <h1 className="text-2xl font-bold text-center">
-          Create your Orbit account
+          {t('auth.sellerTitle')}
         </h1>
         <p className="text-center text-sm text-gray-400">
-          Your Orbit account is your store. Sign up, then name your store and
-          get a link to share with your customers.
+          {t('auth.sellerIntro')}
         </p>
         <form onSubmit={submit} className="space-y-4">
           <Fields
@@ -322,13 +333,13 @@ export function SellerSignUpForm() {
           />
           <ErrorAlert error={error} />
           <p className="text-xs text-gray-400">
-            By creating an account you agree to the{' '}
+            {t('auth.agree')}{' '}
             <Link href="/terms" className="underline">
-              Terms of Use
+              {t('legal.terms')}
             </Link>{' '}
-            and the{' '}
+            {t('auth.and')}{' '}
             <Link href="/privacy" className="underline">
-              Privacy Policy
+              {t('legal.privacy')}
             </Link>
             .
           </p>
@@ -337,13 +348,13 @@ export function SellerSignUpForm() {
             disabled={busy}
             className="w-full p-2 bg-green-600 text-white rounded hover:bg-green-700 transition-colors disabled:opacity-60"
           >
-            {busy ? 'Creating...' : 'Create account'}
+            {busy ? t('auth.creating') : t('auth.createAccount')}
           </button>
         </form>
         <p className="text-center text-sm mt-4">
-          Already have an account?{' '}
+          {t('auth.haveAccount')}{' '}
           <Link href="/login" className="text-blue-500">
-            Sign in
+            {t('auth.signIn')}
           </Link>
         </p>
       </div>

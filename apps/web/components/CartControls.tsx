@@ -5,8 +5,11 @@ import { errorMessage } from '@/lib/error-messages';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { quantityChoices } from '@/lib/cart-shared';
+import type { Translator } from '@/lib/i18n/translate';
+import { useT } from './I18nProvider';
 
 async function call(
+  t: Translator,
   method: string,
   path: string,
   body?: object,
@@ -22,9 +25,9 @@ async function call(
     const data = (await response.json().catch(() => null)) as {
       message?: string;
     } | null;
-    return errorMessage(data, 'Something went wrong. Try again.');
+    return errorMessage(data, t('common.error.generic'), t);
   } catch {
-    return 'The server is not reachable. Try again.';
+    return t('common.error.unreachable');
   }
 }
 
@@ -42,6 +45,7 @@ export function LineControls({
   available: boolean;
 }) {
   const router = useRouter();
+  const t = useT();
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   // Keep the current quantity selectable even if the stock fell below it.
@@ -63,12 +67,13 @@ export function LineControls({
       <div className="flex items-center gap-3">
         {available && (
           <select
-            aria-label="Quantity"
+            aria-label={t('cart.quantity')}
             value={quantity}
             disabled={busy}
             onChange={(e) =>
               run(() =>
                 call(
+                  t,
                   'PATCH',
                   `/api/bff/cart/items/${productId}?store=${encodeURIComponent(store)}`,
                   {
@@ -92,6 +97,7 @@ export function LineControls({
           onClick={() =>
             run(() =>
               call(
+                t,
                 'DELETE',
                 `/api/bff/cart/items/${productId}?store=${encodeURIComponent(store)}`,
               ),
@@ -99,7 +105,7 @@ export function LineControls({
           }
           className="text-sm text-red-400 hover:underline disabled:opacity-60"
         >
-          Remove
+          {t('cart.remove')}
         </button>
       </div>
       <ErrorAlert error={error} />
@@ -109,12 +115,13 @@ export function LineControls({
 
 export function EmptyCartButton({ store }: { store: string }) {
   const router = useRouter();
+  const t = useT();
   const [busy, setBusy] = useState(false);
 
   async function empty() {
-    if (!window.confirm('Remove everything from your cart?')) return;
+    if (!window.confirm(t('cart.emptyConfirm'))) return;
     setBusy(true);
-    await call('DELETE', `/api/bff/cart?store=${encodeURIComponent(store)}`);
+    await call(t, 'DELETE', `/api/bff/cart?store=${encodeURIComponent(store)}`);
     setBusy(false);
     router.refresh();
   }
@@ -126,7 +133,7 @@ export function EmptyCartButton({ store }: { store: string }) {
       disabled={busy}
       className="rounded border border-gray-500 px-3 py-1 text-sm hover:bg-gray-800 disabled:opacity-60"
     >
-      Empty cart
+      {t('cart.emptyButton')}
     </button>
   );
 }

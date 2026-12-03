@@ -1,11 +1,13 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { useT } from './I18nProvider';
 
 const SHOW_AFTER_PX = 400;
 
 /** A round button, fixed at the bottom right above the store chat button, that takes the page back to the top once it has been scrolled. */
 export function BackToTop() {
+  const t = useT();
   const [visible, setVisible] = useState(false);
 
   useEffect(() => {
@@ -19,7 +21,7 @@ export function BackToTop() {
   return (
     <button
       type="button"
-      aria-label="Back to top"
+      aria-label={t('common.backToTop')}
       onClick={() => {
         const calm = window.matchMedia(
           '(prefers-reduced-motion: reduce)',

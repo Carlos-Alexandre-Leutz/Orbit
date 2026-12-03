@@ -1,5 +1,8 @@
 // Safe to import from client components (no server-only code here).
 
+import { catalogs } from './i18n/catalog';
+import { createTranslator, type Translator } from './i18n/translate';
+
 export type DeliveryMethod = 'SHIPPING' | 'PICKUP';
 
 export interface ShippingRules {
@@ -74,13 +77,14 @@ export function shippingCents(
 export function announcementFor(
   rules: ShippingRules,
   formatPrice: (cents: number) => string,
+  t: Translator = createTranslator(catalogs.en),
 ): string | null {
   const free = rules.freeShippingOverCents;
   if (free !== null && free !== undefined) {
-    return `Free shipping on orders over ${formatPrice(free)}`;
+    return t('shipping.freeOver', { price: formatPrice(free) });
   }
   if ((rules.shippingFlatCents ?? 0) === 0)
-    return 'Free shipping on every order';
-  if (rules.pickupEnabled) return 'Pick up your order at the store, free';
+    return t('shipping.freeAll');
+  if (rules.pickupEnabled) return t('shipping.pickupFree');
   return null;
 }

@@ -17,14 +17,15 @@ O Orbit tem dois públicos: o inglês é para o currículo (recrutadores) e o po
 ## Tarefas
 
 1. **Base e cabeçalho (feita):** catálogos, tradutor, cookies, seletor de idioma e tema nos dois cabeçalhos, menu, aviso de loja simulada, botão de sair, telas de loja indisponível ou em rascunho.
-2. Vitrine, carrinho, checkout, pedidos, login, cadastro e conta.
-3. Painel do lojista.
-4. Studio e área do admin; erros da API e e-mails no idioma da pessoa.
+2. **Vitrine, carrinho, checkout, pedidos, login, cadastro, esqueci a senha, conta, termos e privacidade (feita).** Os termos e a política de privacidade em português são tradução de um modelo: revisar com um advogado. A política passou a dizer que o site usa, além do cookie de sessão, dois cookies de preferência (idioma e tema).
+3. **Painel do lojista (feita):** visão geral, produtos, categorias, importação, pedidos, vendas, estoque, clientes, entrega, destaques, pagamentos, cobrança, configurações e o assistente do painel.
+4. **Studio e área do admin (feita).** Os erros da API que têm código (`RATE_LIMITED`, `UNAUTHORIZED`...) saem no idioma da pessoa. **Não feito:** as mensagens de validação que a API escreve (em inglês) e os e-mails, que dependem de gravar o idioma na conta.
 5. Esta documentação e o estado do projeto.
 
 ## Limites
 
 - O que o lojista escreve (nomes e descrições de produto, textos da loja) não é traduzido: é conteúdo dele.
-- Enquanto as tarefas 2 a 4 não saem, o que não foi migrado para as chaves continua só em inglês.
+- As mensagens de validação da API (por exemplo "password must be longer than...") e os e-mails continuam em inglês. Traduzir exige uma coluna de idioma na conta e uma migração que o dono roda.
+- Preços continuam em dólar (`USD`) em toda loja: a moeda por loja é outro assunto.
 - A escolha vale por navegador (cookie). Guardar na conta, para valer em outro aparelho e para os e-mails, pede uma coluna nova e uma migração; fica para a tarefa 4 se o dono quiser.
 - O visual dos dois temas ainda não foi visto num navegador.
