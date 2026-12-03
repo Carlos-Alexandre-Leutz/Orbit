@@ -99,6 +99,20 @@ describe('AgentLoop', () => {
     expect(events.map((e) => e.type)).toEqual(['status', 'message', 'done']);
   });
 
+  it('asks the model for every field of a step, so a tool call never comes without its arguments', async () => {
+    const { run, provider } = setup([final('Hello!')]);
+    await run('hi');
+    expect(provider.requests[0].jsonSchema).toMatchObject({
+      required: ['type', 'tool', 'arguments', 'message'],
+      properties: {
+        tool: { enum: ['catalog.search', 'cart.view', 'none'] },
+      },
+    });
+    expect(provider.requests[0].system).toContain(
+      'Always write all four fields',
+    );
+  });
+
   it('calls a tool, feeds the result back as data, then answers', async () => {
     const { run, executor, provider, events } = setup(
       [call('catalog.search', { query: 'shoes' }), final('Found 1 shoe.')],
