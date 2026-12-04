@@ -6,8 +6,11 @@ import { getStore } from '@/lib/stores';
 import { getCart } from '@/lib/cart';
 import { getSavedAddresses } from '@/lib/orders';
 import { formatPrice } from '@/lib/catalog';
+import { getT } from '@/lib/i18n/server';
 
-export const metadata = { title: 'Checkout | Orbit' };
+export async function generateMetadata() {
+  return { title: (await getT())('meta.checkout-orbit') };
+}
 
 export default async function CheckoutPage({
   params,
@@ -15,6 +18,7 @@ export default async function CheckoutPage({
   params: Promise<{ store: string }>;
 }) {
   const { store: slug } = await params;
+  const t = await getT();
   await requireCustomer(`/${slug}/checkout`);
   const store = await getStore(slug);
   if (!store) notFound();
@@ -25,7 +29,7 @@ export default async function CheckoutPage({
     return (
       <main className="mx-auto w-full max-w-4xl flex-1 px-4 py-8">
         <p role="alert" className="text-red-400">
-          Your cart could not be loaded. Try again in a moment.
+          {t('cart.loadError')}
         </p>
       </main>
     );
@@ -34,15 +38,15 @@ export default async function CheckoutPage({
 
   return (
     <main className="mx-auto w-full max-w-4xl flex-1 space-y-6 px-4 py-8">
-      <h1 className="text-2xl font-bold">Checkout at {store.name}</h1>
+      <h1 className="text-2xl font-bold">{t('checkout.title', { name: store.name })}</h1>
       {lines.length === 0 ? (
         <div className="space-y-3">
-          <p>There is nothing to order: your cart has no available items.</p>
+          <p>{t('checkout.nothing')}</p>
           <Link
             href={`/${store.slug}/cart`}
             className="text-blue-400 hover:underline"
           >
-            Back to the cart
+            {t('checkout.backToCart')}
           </Link>
         </div>
       ) : (
@@ -55,7 +59,9 @@ export default async function CheckoutPage({
               >
                 <span>
                   {line.name}{' '}
-                  <span className="text-gray-400">x {line.quantity}</span>
+                  <span className="text-gray-400">
+                    {t('cart.times', { quantity: line.quantity })}
+                  </span>
                 </span>
                 <span className="font-bold">
                   {formatPrice(line.lineTotalCents)}
@@ -64,12 +70,11 @@ export default async function CheckoutPage({
             ))}
           </ul>
           <p className="flex justify-between text-sm text-gray-400">
-            <span>Items</span>
+            <span>{t('checkout.items')}</span>
             <span>{formatPrice(cart.totalCents)}</span>
           </p>
           <p className="text-sm text-gray-400">
-            Payments run in test mode: no real money moves. You pay on the next
-            page. Stock is reserved when you place the order.
+            {t('checkout.testNotice')}
           </p>
           <PlaceOrderButton
             store={store.slug}

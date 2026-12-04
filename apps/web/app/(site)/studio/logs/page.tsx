@@ -1,7 +1,10 @@
 import Link from 'next/link';
 import { adminPath, getAdminLlmLogs } from '@/lib/admin';
+import { getT } from '@/lib/i18n/server';
 
-export const metadata = { title: 'Logs | Orbit admin' };
+export async function generateMetadata() {
+  return { title: (await getT())('meta.logs-orbit-admin') };
+}
 
 export default async function LogsPage({
   searchParams,
@@ -9,27 +12,28 @@ export default async function LogsPage({
   const { outcome } = await searchParams;
   const only = outcome === 'FAILURE' ? 'FAILURE' : undefined;
   const base = adminPath();
-  const logs = await getAdminLlmLogs(only);
+  const [logs, t] = await Promise.all([getAdminLlmLogs(only), getT()]);
   if (!base || !logs) {
     return (
       <p role="alert" className="text-red-400">
-        The logs could not be loaded. Try again in a moment.
+        {t('admin.logs.loadError')}
       </p>
     );
   }
   const { items, last24h } = logs;
   return (
     <div className="space-y-5">
-      <h1 className="text-2xl font-bold">Model logs</h1>
+      <h1 className="text-2xl font-bold">{t('admin.logs.title')}</h1>
       <p className="text-sm text-gray-400">
-        The latest calls to the language model, with the error of each failed
-        one. Prompts and messages are never kept.
+        {t('admin.logs.intro')}
       </p>
 
       <section className="space-y-2">
         <h2 className="font-semibold">
-          Last 24 hours: {last24h.calls} calls,{' '}
-          {last24h.failuresByError.reduce((n, f) => n + f.count, 0)} failed
+          {t('admin.logs.last24h', {
+            calls: last24h.calls,
+            failed: last24h.failuresByError.reduce((n, f) => n + f.count, 0),
+          })}
         </h2>
         {last24h.failuresByError.length > 0 && (
           <ul className="space-y-1 text-sm">
@@ -37,7 +41,7 @@ export default async function LogsPage({
               <li key={`${f.model}|${f.error}`}>
                 <span className="font-mono text-red-400">{f.count}×</span>{' '}
                 <span className="text-gray-400">{f.model}</span>{' '}
-                {f.error ?? '(no message)'}
+                {f.error ?? t('admin.logs.noMessage')}
               </li>
             ))}
           </ul>
@@ -49,30 +53,30 @@ export default async function LogsPage({
           href={`/${base}/logs`}
           className={only ? 'text-blue-400 hover:underline' : 'font-semibold'}
         >
-          All
+          {t('admin.logs.all')}
         </Link>
         <Link
           href={`/${base}/logs?outcome=FAILURE`}
           className={only ? 'font-semibold' : 'text-blue-400 hover:underline'}
         >
-          Failures only
+          {t('admin.logs.failuresOnly')}
         </Link>
       </div>
 
       {items.length === 0 ? (
-        <p className="text-gray-400">No model call yet.</p>
+        <p className="text-gray-400">{t('admin.logs.none')}</p>
       ) : (
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
             <thead className="text-gray-400">
               <tr>
-                <th className="py-2 pr-3">When (UTC)</th>
-                <th className="pr-3">Purpose</th>
-                <th className="pr-3">Model</th>
-                <th className="pr-3">Result</th>
-                <th className="pr-3">Time</th>
-                <th className="pr-3">Tokens</th>
-                <th>Error</th>
+                <th className="py-2 pr-3">{t('admin.logs.when')}</th>
+                <th className="pr-3">{t('admin.logs.purpose')}</th>
+                <th className="pr-3">{t('admin.logs.model')}</th>
+                <th className="pr-3">{t('admin.logs.result')}</th>
+                <th className="pr-3">{t('admin.logs.time')}</th>
+                <th className="pr-3">{t('admin.logs.tokens')}</th>
+                <th>{t('admin.logs.error')}</th>
               </tr>
             </thead>
             <tbody>
@@ -87,10 +91,10 @@ export default async function LogsPage({
                     className={`pr-3 ${c.outcome === 'FAILURE' ? 'text-red-400' : ''}`}
                   >
                     {c.outcome === 'FAILURE'
-                      ? 'failed'
+                      ? t('admin.logs.failed')
                       : c.cached
-                        ? 'cached'
-                        : 'ok'}
+                        ? t('admin.logs.cached')
+                        : t('admin.logs.ok')}
                   </td>
                   <td className="pr-3">{c.latencyMs} ms</td>
                   <td className="pr-3">

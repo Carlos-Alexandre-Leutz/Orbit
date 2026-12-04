@@ -1,8 +1,11 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { adminPath, dollars, getAdminTrace, type ViewEntry } from '@/lib/admin';
+import { getT } from '@/lib/i18n/server';
 
-export const metadata = { title: 'Execution | Orbit admin' };
+export async function generateMetadata() {
+  return { title: (await getT())('meta.execution-orbit-admin') };
+}
 
 const KIND_STYLE: Record<string, string> = {
   request: 'bg-gray-700 text-gray-100',
@@ -50,17 +53,20 @@ export default async function TracePage({
 }) {
   const { correlationId } = await params;
   const base = adminPath();
-  const view = await getAdminTrace(correlationId);
+  const [view, t] = await Promise.all([
+    getAdminTrace(correlationId),
+    getT(),
+  ]);
   if (!base || !view) notFound();
   const totals = [
-    ['Model calls', String(view.totals.modelCalls)],
-    ['Tool calls', String(view.totals.toolCalls)],
+    [t('admin.trace.modelCalls'), String(view.totals.modelCalls)],
+    [t('admin.trace.toolCalls'), String(view.totals.toolCalls)],
     [
-      'Tokens in / out',
+      t('admin.trace.tokens'),
       `${view.totals.inputTokens} / ${view.totals.outputTokens}`,
     ],
-    ['Cost', dollars(view.totals.costMicroUsd)],
-    ['Time in the model', `${view.totals.modelLatencyMs} ms`],
+    [t('admin.trace.cost'), dollars(view.totals.costMicroUsd)],
+    [t('admin.trace.latency'), `${view.totals.modelLatencyMs} ms`],
   ];
   return (
     <div className="space-y-5">
@@ -68,20 +74,23 @@ export default async function TracePage({
         href={`/${base}/traces`}
         className="text-sm text-blue-400 hover:underline"
       >
-        All executions
+        {t('admin.trace.all')}
       </Link>
-      <h1 className="text-2xl font-bold">Execution</h1>
+      <h1 className="text-2xl font-bold">{t('admin.trace.title')}</h1>
       <p className="font-mono text-xs text-gray-400">{view.correlationId}</p>
       {view.request ? (
         <p className="text-sm">
-          {view.request.method} {view.request.route}: {view.request.status} in{' '}
-          {view.request.durationMs} ms
+          {t('admin.trace.summary', {
+            method: view.request.method,
+            route: view.request.route,
+            status: view.request.status,
+            ms: view.request.durationMs,
+          })}
           {view.request.error ? ` (${view.request.error})` : ''}
         </p>
       ) : (
         <p className="text-sm text-gray-400">
-          The request itself was not kept (traces need MongoDB and expire); the
-          model calls and tool calls below come from the database.
+          {t('admin.trace.notKept')}
         </p>
       )}
       <dl className="grid grid-cols-2 gap-3 md:grid-cols-5">

@@ -8,6 +8,7 @@ import {
 } from '@nestjs/common';
 import { OrderStatus, Prisma, Role } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import { isLanguage } from '../i18n/language';
 import { MailService } from '../mail/mail.service';
 import { PaymentsService } from '../payments/payments.service';
 import { shippingCents, type DeliveryMethod } from '../stores/store-config';
@@ -198,12 +199,16 @@ export class OrdersService {
     void (async () => {
       const user = await this.prisma.user.findUnique({
         where: { id: userId },
-        select: { email: true, isAnonymous: true },
+        select: { email: true, isAnonymous: true, language: true },
       });
       if (!user || user.isAnonymous) {
         return;
       }
-      await this.mail.sendOrderConfirmation(user.email, order);
+      await this.mail.sendOrderConfirmation(
+        user.email,
+        order,
+        isLanguage(user.language) ? user.language : 'en',
+      );
     })().catch((error: unknown) =>
       this.logger.warn(
         `Could not send the confirmation of order ${order.id}: ${String(error)}`,

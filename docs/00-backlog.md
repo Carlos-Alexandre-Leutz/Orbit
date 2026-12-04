@@ -471,6 +471,14 @@ The basic online-store platform that the agent work sits on: sellers sign up and
 - T: Add tests for the logs service
 - T: Document the logs page (PBI-78.md and the project state)
 
+### PBI-79 [F1] English and Brazilian Portuguese, light and dark theme
+- T: Add the language and theme base: message catalogs in English and pt-BR, a translator, the language and theme cookies and the selector in both headers
+- T: Translate the storefront, cart, checkout, orders, sign-in, sign-up and account pages
+- T: Translate the seller panel
+- T: Translate the studio and the admin area
+- T: Document the languages and the theme (PBI-79.md and the project state)
+- T: Answer API validation errors and send e-mails in the language of the user (needs a language column on the account and a migration)
+
 ## E16. Seller acquisition agent [cut]
 
 An agent that finds possible sellers on the internet, builds a demo store for each one, and invites them by e-mail with a link to claim the store and start the free month. Planning first: nothing is sent to anyone until the plan, the consent rules and the owner's approval of each batch exist. Decisions in [`ideas/seller-acquisition-agent.md`](ideas/seller-acquisition-agent.md).

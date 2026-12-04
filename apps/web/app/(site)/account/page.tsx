@@ -8,8 +8,12 @@ import { formatPrice } from '@/lib/catalog';
 import { requireCustomer } from '@/lib/guard';
 import { getAllOrders } from '@/lib/orders';
 import { statusLabel, type Order } from '@/lib/orders-shared';
+import { getLocale, getT } from '@/lib/i18n/server';
+import { INTL_LOCALES } from '@/lib/i18n/config';
 
-export const metadata = { title: 'My account | Orbit' };
+export async function generateMetadata() {
+  return { title: (await getT())('meta.my-account-orbit') };
+}
 
 function groupByStore(orders: Order[]) {
   const groups = new Map<string, { name: string; orders: Order[] }>();
@@ -26,6 +30,7 @@ function groupByStore(orders: Order[]) {
 
 export default async function AccountPage() {
   const user = await requireCustomer('/account');
+  const [t, locale] = await Promise.all([getT(), getLocale()]);
   const [orders, joined] = await Promise.all([
     getAllOrders(),
     getJoinedStores(),
@@ -34,23 +39,23 @@ export default async function AccountPage() {
   return (
     <main className="mx-auto w-full max-w-4xl flex-1 space-y-8 px-4 py-8">
       <div>
-        <h1 className="text-2xl font-bold">My account</h1>
+        <h1 className="text-2xl font-bold">{t('account.title')}</h1>
         <p className="text-sm text-gray-400">
-          {user.name || user.email}. One account for every store on Orbit.
+          {t('account.subtitle', { name: user.name || user.email })}
         </p>
       </div>
 
       <section className="space-y-4">
-        <h2 className="text-xl font-semibold">My orders</h2>
+        <h2 className="text-xl font-semibold">{t('header.myOrders')}</h2>
         {orders === null ? (
           <p role="alert" className="text-red-400">
-            Your orders could not be loaded. Try again in a moment.
+            {t('orders.loadError')}
           </p>
         ) : orders.length === 0 ? (
           <p>
-            You have no orders yet.{' '}
+            {t('orders.none')}{' '}
             <Link href="/" className="text-blue-400 hover:underline">
-              Find a store
+              {t('account.findStore')}
             </Link>
           </p>
         ) : (
@@ -69,8 +74,10 @@ export default async function AccountPage() {
                       className="flex justify-between gap-3 p-3 hover:bg-gray-900"
                     >
                       <span>
-                        {new Date(order.createdAt).toLocaleDateString('en-US')}{' '}
-                        · {statusLabel(order.status)}
+                        {new Date(order.createdAt).toLocaleDateString(
+                          INTL_LOCALES[locale],
+                        )}{' '}
+                        · {statusLabel(order.status, t)}
                       </span>
                       <span>{formatPrice(order.totalCents)}</span>
                     </Link>
@@ -83,13 +90,13 @@ export default async function AccountPage() {
       </section>
 
       <section className="space-y-3">
-        <h2 className="text-xl font-semibold">Stores and messages</h2>
+        <h2 className="text-xl font-semibold">{t('account.storesMessages')}</h2>
         {joined === null ? (
           <p role="alert" className="text-red-400">
-            Your stores could not be loaded. Try again in a moment.
+            {t('account.storesLoadError')}
           </p>
         ) : joined.length === 0 ? (
-          <p className="text-gray-400">You have not joined any store yet.</p>
+          <p className="text-gray-400">{t('account.noStores')}</p>
         ) : (
           joined.map((entry) => (
             <ConsentToggle
@@ -103,10 +110,9 @@ export default async function AccountPage() {
       </section>
 
       <section className="space-y-3">
-        <h2 className="text-xl font-semibold">Delete my account</h2>
+        <h2 className="text-xl font-semibold">{t('account.deleteTitle')}</h2>
         <p className="text-sm text-gray-400">
-          Your account is removed from every store. Past orders stay with the
-          stores that sold them, without your name.
+          {t('account.deleteInfo')}
         </p>
         <DeleteAccountButton />
       </section>

@@ -1,17 +1,19 @@
 import { NextResponse } from 'next/server';
 import { sessionToken } from '@/lib/auth';
 import { bffUrl } from '@/lib/config';
+import { getT } from '@/lib/i18n/server';
 
 /** A seller's upload: the file goes to the BFF as it is, with the session token added here. */
 export async function POST(request: Request) {
+  const t = await getT();
   const token = await sessionToken();
   if (!token) {
-    return NextResponse.json({ message: 'Sign in first' }, { status: 401 });
+    return NextResponse.json({ message: t('common.error.signInFirst') }, { status: 401 });
   }
   const type = request.headers.get('content-type') ?? '';
   if (!type.startsWith('image/')) {
     return NextResponse.json(
-      { message: 'Only PNG, JPEG or WebP pictures are accepted' },
+      { message: t('image.onlyTypes') },
       { status: 400 },
     );
   }
@@ -26,7 +28,7 @@ export async function POST(request: Request) {
     return NextResponse.json(data, { status: upstream.status });
   } catch {
     return NextResponse.json(
-      { message: 'The server is not reachable. Try again.' },
+      { message: t('common.error.unreachable') },
       { status: 502 },
     );
   }

@@ -7,6 +7,7 @@ import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import { AppModule } from './app.module';
 import { validateEnv } from './config/validate-env';
 import { registerCorrelation } from './correlation';
+import { registerLanguage } from './language';
 
 async function bootstrap() {
   validateEnv();
@@ -18,6 +19,7 @@ async function bootstrap() {
     { rawBody: true },
   );
   registerCorrelation(app.getHttpAdapter().getInstance());
+  registerLanguage(app.getHttpAdapter().getInstance());
   // An upload is the picture itself: Fastify keeps it as bytes, up to the same 2 MB the store API allows.
   app
     .getHttpAdapter()

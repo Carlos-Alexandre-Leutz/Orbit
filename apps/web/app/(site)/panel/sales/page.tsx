@@ -2,8 +2,11 @@ import Link from 'next/link';
 import { formatPrice } from '@/lib/catalog';
 import { getSales } from '@/lib/panel';
 import { barPercents, parsePeriod, PERIODS } from '@/lib/sales';
+import { getT } from '@/lib/i18n/server';
 
-export const metadata = { title: 'Sales | Seller panel | Orbit' };
+export async function generateMetadata() {
+  return { title: (await getT())('meta.sales-seller-panel-orbit') };
+}
 
 export default async function PanelSalesPage({
   searchParams,
@@ -11,12 +14,12 @@ export default async function PanelSalesPage({
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const days = parsePeriod((await searchParams).days);
-  const sales = await getSales(days);
+  const [sales, t] = await Promise.all([getSales(days), getT()]);
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h1 className="text-2xl font-bold">Sales</h1>
-        <nav aria-label="Period" className="flex gap-2 text-sm">
+        <h1 className="text-2xl font-bold">{t('panel.sales.title')}</h1>
+        <nav aria-label={t('panel.sales.period')} className="flex gap-2 text-sm">
           {PERIODS.map((period) => (
             <Link
               key={period}
@@ -26,23 +29,23 @@ export default async function PanelSalesPage({
                 period === days ? 'bg-blue-700' : 'border border-gray-600 hover:bg-gray-800'
               }`}
             >
-              {period} days
+              {t('panel.sales.days', { days: period })}
             </Link>
           ))}
         </nav>
       </div>
       {sales === null ? (
         <p role="alert" className="text-red-400">
-          The sales could not be loaded. Try again in a moment.
+          {t('panel.sales.loadError')}
         </p>
       ) : (
         <>
           <dl className="grid grid-cols-2 gap-3 md:grid-cols-4">
             {[
-              ['Revenue', formatPrice(sales.revenueCents)],
-              ['Orders', String(sales.orders)],
-              ['Units sold', String(sales.units)],
-              ['Average order', formatPrice(sales.averageOrderCents)],
+              [t('panel.sales.revenue'), formatPrice(sales.revenueCents)],
+              [t('panel.sales.orders'), String(sales.orders)],
+              [t('panel.sales.units'), String(sales.units)],
+              [t('panel.sales.average'), formatPrice(sales.averageOrderCents)],
             ].map(([label, value]) => (
               <div key={label} className="rounded border border-gray-800 p-3">
                 <dt className="text-sm text-gray-400">{label}</dt>
@@ -50,14 +53,14 @@ export default async function PanelSalesPage({
               </div>
             ))}
           </dl>
-          <section aria-label="Revenue per day">
-            <h2 className="mb-2 text-lg font-semibold">Revenue per day</h2>
+          <section aria-label={t('panel.sales.perDay')}>
+            <h2 className="mb-2 text-lg font-semibold">{t('panel.sales.perDay')}</h2>
             {sales.orders === 0 ? (
               <p className="text-gray-400">
-                No paid orders in the last {sales.days} days.
+                {t('panel.sales.noPaid', { days: sales.days })}
               </p>
             ) : (
-              <ol className="flex h-40 items-end gap-px" aria-label="Bars by day">
+              <ol className="flex h-40 items-end gap-px" aria-label={t('panel.sales.barsByDay')}>
                 {sales.byDay.map((day, i) => (
                   <li
                     key={day.date}
@@ -65,7 +68,11 @@ export default async function PanelSalesPage({
                     style={{
                       height: `${barPercents(sales.byDay.map((d) => d.revenueCents))[i]}%`,
                     }}
-                    title={`${day.date}: ${formatPrice(day.revenueCents)} in ${day.orders} order(s)`}
+                    title={t('panel.sales.dayTitle', {
+                      date: day.date,
+                      revenue: formatPrice(day.revenueCents),
+                      orders: day.orders,
+                    })}
                   >
                     <span className="sr-only">
                       {day.date}: {formatPrice(day.revenueCents)}
@@ -75,17 +82,19 @@ export default async function PanelSalesPage({
               </ol>
             )}
           </section>
-          <section aria-label="Best sellers">
-            <h2 className="mb-2 text-lg font-semibold">Best sellers</h2>
+          <section aria-label={t('panel.sales.best')}>
+            <h2 className="mb-2 text-lg font-semibold">{t('panel.sales.best')}</h2>
             {sales.topProducts.length === 0 ? (
-              <p className="text-gray-400">Nothing sold in this period.</p>
+              <p className="text-gray-400">{t('panel.sales.nothingSold')}</p>
             ) : (
               <table className="w-full text-left text-sm">
                 <thead className="border-b border-gray-700 text-gray-400">
                   <tr>
-                    <th className="py-2 pr-4">Product</th>
-                    <th className="py-2 pr-4 text-right">Units</th>
-                    <th className="py-2 text-right">Revenue</th>
+                    <th className="py-2 pr-4">{t('panel.sales.product')}</th>
+                    <th className="py-2 pr-4 text-right">
+                      {t('panel.sales.unitsShort')}
+                    </th>
+                    <th className="py-2 text-right">{t('panel.sales.revenue')}</th>
                   </tr>
                 </thead>
                 <tbody>

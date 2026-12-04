@@ -7,6 +7,7 @@ import {
   RequestMethod,
 } from '@nestjs/common';
 import { APP_INTERCEPTOR } from '@nestjs/core';
+import { languageMiddleware } from '../i18n/language.middleware';
 import { correlationMiddleware } from './correlation';
 import { OtlpTraceStore } from './otlp';
 import { MongoTraceStore, NoopTraceStore, TraceStore } from './trace-store';
@@ -50,7 +51,7 @@ function createLocalTraceStore(env: NodeJS.ProcessEnv): TraceStore {
 export class CorrelationModule implements NestModule {
   configure(consumer: MiddlewareConsumer) {
     consumer
-      .apply(correlationMiddleware)
+      .apply(correlationMiddleware, languageMiddleware)
       .forRoutes({ path: '*path', method: RequestMethod.ALL });
   }
 }

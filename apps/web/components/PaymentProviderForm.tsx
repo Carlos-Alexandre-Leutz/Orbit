@@ -2,26 +2,27 @@
 
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
+import { useT } from './I18nProvider';
 
 const PROVIDERS = {
   stripe: {
     label: 'Stripe',
-    secret: 'Secret key (sk_...)',
-    publicKey: 'Publishable key (pk_...)',
+    secret: 'provider.stripe.secret',
+    publicKey: 'provider.stripe.publicKey',
     steps: [
-      'In the Stripe dashboard, open Developers, then API keys, and copy the publishable key and the secret key.',
-      'Open Developers, then Webhooks, and add an endpoint with the address below. Listen to payment_intent.succeeded and payment_intent.payment_failed.',
-      'Copy the endpoint’s signing secret (whsec_...).',
+      'provider.stripe.step1',
+      'provider.stripe.step2',
+      'provider.stripe.step3',
     ],
   },
   mercadopago: {
     label: 'Mercado Pago',
-    secret: 'Access token',
-    publicKey: 'Public key',
+    secret: 'provider.mercadopago.secret',
+    publicKey: 'provider.mercadopago.publicKey',
     steps: [
-      'In Mercado Pago, open Your integrations, create an application and copy its public key and access token.',
-      'In the application’s Webhooks, add the address below and select the Payments event.',
-      'Copy the secret signature that Mercado Pago shows for it.',
+      'provider.mercadopago.step1',
+      'provider.mercadopago.step2',
+      'provider.mercadopago.step3',
     ],
   },
 } as const;
@@ -40,6 +41,7 @@ export function PaymentProviderForm({
   webhookBase: string;
 }) {
   const router = useRouter();
+  const t = useT();
   const [provider, setProvider] = useState<ProviderId>('stripe');
   const [values, setValues] = useState({
     secretKey: '',
@@ -67,7 +69,10 @@ export function PaymentProviderForm({
         setValues({ secretKey: '', publicKey: '', webhookSecret: '' });
         setMessage({
           ok: true,
-          text: method === 'PUT' ? 'Connected.' : 'Disconnected.',
+          text:
+            method === 'PUT'
+              ? t('provider.connectedOk')
+              : t('provider.disconnectedOk'),
         });
         router.refresh();
       } else {
@@ -79,11 +84,11 @@ export function PaymentProviderForm({
           : data?.message;
         setMessage({
           ok: false,
-          text: text ?? 'Something went wrong. Try again.',
+          text: text ?? t('common.error.generic'),
         });
       }
     } catch {
-      setMessage({ ok: false, text: 'The server is not reachable. Try again.' });
+      setMessage({ ok: false, text: t('common.error.unreachable') });
     }
     setBusy(false);
   }
@@ -97,13 +102,12 @@ export function PaymentProviderForm({
     <div className="space-y-4">
       {connected && (
         <div className="space-y-2 rounded-lg border border-green-800 p-4">
-          <p className="font-medium text-green-300">Connected: {name}</p>
+          <p className="font-medium text-green-300">{t('provider.connected', { name: name ?? '' })}</p>
           <p className="break-all text-sm text-gray-400">
-            Public key: {connected.publicKey}
+            {t('provider.publicKey', { key: connected.publicKey })}
           </p>
           <p className="text-sm text-gray-400">
-            Your customers pay into your {name} account, and {name}&apos;s fees
-            are charged to it. To change the keys, connect again below.
+            {t('provider.info', { name: name ?? '' })}
           </p>
           <button
             type="button"
@@ -111,7 +115,7 @@ export function PaymentProviderForm({
             onClick={() => void send('DELETE')}
             className="text-sm text-red-400 hover:underline disabled:opacity-60"
           >
-            Disconnect
+            {t('provider.disconnect')}
           </button>
         </div>
       )}
@@ -124,10 +128,10 @@ export function PaymentProviderForm({
         className="max-w-2xl space-y-4"
       >
         <h2 className="text-lg font-semibold">
-          {connected ? 'Replace the connection' : 'Connect your provider'}
+          {connected ? t('provider.replace') : t('provider.connect')}
         </h2>
         <label className="block space-y-1 text-sm">
-          Payment provider
+          {t('provider.label')}
           <select
             className={field}
             value={provider}
@@ -142,14 +146,14 @@ export function PaymentProviderForm({
         </label>
         <ol className="list-decimal space-y-1 pl-5 text-sm text-gray-400">
           {info.steps.map((step) => (
-            <li key={step}>{step}</li>
+            <li key={step}>{t(step)}</li>
           ))}
         </ol>
         <p className="break-all rounded bg-gray-900 p-2 text-sm">
-          Webhook address: <code>{webhookBase}</code>
+          {t('provider.webhookAddress')} <code>{webhookBase}</code>
         </p>
         <label className="block space-y-1 text-sm">
-          {info.publicKey}
+          {t(info.publicKey)}
           <input
             className={field}
             name="payment-public-key"
@@ -161,7 +165,7 @@ export function PaymentProviderForm({
           />
         </label>
         <label className="block space-y-1 text-sm">
-          {info.secret}
+          {t(info.secret)}
           <input
             type="password"
             className={field}
@@ -173,7 +177,7 @@ export function PaymentProviderForm({
           />
         </label>
         <label className="block space-y-1 text-sm">
-          Webhook secret
+          {t('provider.webhookSecret')}
           <input
             type="password"
             className={field}
@@ -199,7 +203,7 @@ export function PaymentProviderForm({
           disabled={busy}
           className="rounded bg-blue-600 px-4 py-2 font-semibold text-white hover:bg-blue-700 disabled:opacity-60"
         >
-          {busy ? 'Saving...' : 'Connect'}
+          {busy ? t('form.saving') : t('provider.submit')}
         </button>
       </form>
     </div>

@@ -3,8 +3,11 @@ import { LoginForm } from '@/components/AuthForms';
 import { getCurrentUser } from '@/lib/auth';
 import { safeNext } from '@/lib/session';
 import { getStore } from '@/lib/stores';
+import { getT } from '@/lib/i18n/server';
 
-export const metadata = { title: 'Sign in | Orbit' };
+export async function generateMetadata() {
+  return { title: (await getT())('meta.sign-in-orbit') };
+}
 
 export default async function StoreLoginPage({
   params,

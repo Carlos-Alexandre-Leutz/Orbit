@@ -1,3 +1,6 @@
+import { catalogs } from './i18n/catalog';
+import { createTranslator, type Translator } from './i18n/translate';
+
 export interface StoreChatMessage {
   role: 'user' | 'assistant';
   content: string;
@@ -32,6 +35,7 @@ export async function askStore(
   message: string,
   history: StoreChatMessage[],
   fetcher: typeof fetch = fetch,
+  t: Translator = createTranslator(catalogs.en),
 ): Promise<{ ok: true; text: string } | { ok: false; text: string }> {
   try {
     const response = await fetcher(
@@ -48,6 +52,7 @@ export async function askStore(
     );
     const data = (await response.json().catch(() => ({}))) as {
       message?: string | string[];
+      code?: string;
     };
     const text = Array.isArray(data.message)
       ? data.message.join(', ')
@@ -56,11 +61,14 @@ export async function askStore(
     if (response.status === 429) {
       return {
         ok: false,
-        text: text ?? 'Too many questions for now. Please try again later.',
+        text:
+          data.code === 'RATE_LIMITED'
+            ? t('chat.tooMany')
+            : (text ?? t('chat.tooMany')),
       };
     }
-    return { ok: false, text: 'The assistant is not available right now.' };
+    return { ok: false, text: t('chat.unavailable') };
   } catch {
-    return { ok: false, text: 'The assistant could not be reached.' };
+    return { ok: false, text: t('chat.unreachable') };
   }
 }

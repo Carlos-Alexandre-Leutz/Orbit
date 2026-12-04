@@ -19,6 +19,7 @@ import { RegisterDto } from './dto/register.dto';
 import { SLUG_MESSAGES, checkSlug, slugFromName } from '../stores/store-slug';
 import { ResetPasswordDto } from './dto/reset-password.dto';
 import { RateLimiter } from './rate-limiter';
+import { currentLanguage, isLanguage } from '../i18n/language';
 
 const MINUTE = 60 * 1000;
 const TOO_MANY = 'Too many attempts. Wait a few minutes and try again.';
@@ -78,6 +79,7 @@ export class AuthService {
         data: {
           email: data.email,
           name: data.name,
+          language: data.language ?? currentLanguage(),
           password: await bcrypt.hash(data.password, 10),
           role: isSeller ? 'SELLER' : 'CUSTOMER',
           ...(store && { store: { create: store } }),
@@ -241,7 +243,22 @@ export class AuthService {
       throw new UnauthorizedException('Credenciais inválidas');
     }
     this.limiter.reset(key);
-    return this.issueSession(user);
+    return this.issueSession(await this.rememberLanguage(user));
+  }
+
+  /** The language of the device that signs in is the one the e-mails use from then on. */
+  private async rememberLanguage(user: User): Promise<User> {
+    const language = currentLanguage();
+    if (user.language === language) return user;
+    try {
+      return await this.prisma.user.update({
+        where: { id: user.id },
+        data: { language },
+      });
+    } catch (error) {
+      this.logger.warn(`Could not save the language: ${String(error)}`);
+      return user;
+    }
   }
 
   async forgotPassword(email: string) {
@@ -272,7 +289,11 @@ export class AuthService {
     // A failure is logged and reported as 503, not 500: the request was fine, the mail service is down.
     // The cost: this answer only happens for an existing account, so it reveals that the account exists.
     try {
-      await this.mailService.sendPasswordReset(user.email, token);
+      await this.mailService.sendPasswordReset(
+        user.email,
+        token,
+        isLanguage(user.language) ? user.language : currentLanguage(),
+      );
     } catch (error) {
       this.logger.error(
         `Could not send the password reset e-mail: ${String(error)}`,

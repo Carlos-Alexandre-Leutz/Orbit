@@ -2,6 +2,9 @@
 
 import { ErrorAlert } from '@/components/AlertProvider';
 import { errorMessage } from '@/lib/error-messages';
+import { INTL_LOCALES } from '@/lib/i18n/config';
+import type { MessageKey } from '@/lib/i18n/catalog';
+import { useI18n } from './I18nProvider';
 import { useRouter } from 'next/navigation';
 import { useRef, useState } from 'react';
 import { formatPrice } from '@/lib/catalog';
@@ -32,19 +35,19 @@ type Address = typeof EMPTY_ADDRESS;
 
 const ADDRESS_FIELDS: {
   key: keyof Address;
-  label: string;
+  label: MessageKey;
   required: boolean;
   wide?: boolean;
 }[] = [
-  { key: 'recipientName', label: 'Recipient name', required: true, wide: true },
-  { key: 'recipientPhone', label: 'Phone', required: true },
-  { key: 'postalCode', label: 'Postal code (CEP)', required: true },
-  { key: 'street', label: 'Street', required: true, wide: true },
-  { key: 'number', label: 'Number', required: true },
-  { key: 'complement', label: 'Complement', required: false },
-  { key: 'district', label: 'District', required: true },
-  { key: 'city', label: 'City', required: true },
-  { key: 'state', label: 'State (2 letters)', required: true },
+  { key: 'recipientName', label: 'address.recipientName', required: true, wide: true },
+  { key: 'recipientPhone', label: 'address.phone', required: true },
+  { key: 'postalCode', label: 'address.postalCode', required: true },
+  { key: 'street', label: 'address.street', required: true, wide: true },
+  { key: 'number', label: 'address.number', required: true },
+  { key: 'complement', label: 'address.complement', required: false },
+  { key: 'district', label: 'address.district', required: true },
+  { key: 'city', label: 'address.city', required: true },
+  { key: 'state', label: 'address.state', required: true },
 ];
 
 /**
@@ -64,6 +67,7 @@ export function PlaceOrderButton({
   savedAddresses?: SavedAddress[];
 }) {
   const router = useRouter();
+  const { locale, t } = useI18n();
   const [delivery, setDelivery] = useState<DeliveryMethod>('SHIPPING');
   const fee = shippingCents(rules, itemsCents, delivery) ?? 0;
   const [address, setAddress] = useState<Address>(EMPTY_ADDRESS);
@@ -92,7 +96,7 @@ export function PlaceOrderButton({
       delivery === 'SHIPPING' &&
       ADDRESS_FIELDS.some((f) => f.required && !toSend[f.key].trim())
     ) {
-      setError('Fill in the delivery address.');
+      setError(t('delivery.fillAddress'));
       return;
     }
     key.current ??= crypto.randomUUID();
@@ -130,14 +134,16 @@ export function PlaceOrderButton({
         return;
       }
       // A refused order was not created, so the same key can be used again once the cart is fixed.
-      setError(errorMessage(data, 'Could not place the order. Try again.'));
+      setError(errorMessage(data, t('checkout.placeFailed'), t));
     } catch {
-      setError('The server is not reachable. Try again.');
+      setError(t('common.error.unreachable'));
     }
     setBusy(false);
   }
 
   const shipFee = shippingCents(rules, itemsCents, 'SHIPPING') ?? 0;
+  const windowText = (method: DeliveryMethod) =>
+    formatWindow(...windowOf(method), t, INTL_LOCALES[locale]);
   const windowOf = (method: DeliveryMethod): [Date, Date] => {
     // Once an address is chosen or typed, its state decides the trip; before that, the general days.
     const state = toSend.state.trim().length === 2 ? toSend.state : undefined;
@@ -147,7 +153,9 @@ export function PlaceOrderButton({
   return (
     <div className="space-y-4">
       <fieldset className="space-y-2">
-        <legend className="mb-1 text-sm text-gray-400">Delivery</legend>
+        <legend className="mb-1 text-sm text-gray-400">
+          {t('order.delivery')}
+        </legend>
         <label className="flex cursor-pointer items-center gap-3 rounded border border-gray-700 p-3 text-sm hover:bg-gray-900">
           <input
             type="radio"
@@ -156,12 +164,12 @@ export function PlaceOrderButton({
             onChange={() => setDelivery('SHIPPING')}
           />
           <span className="flex-1">
-            Ship to me
+            {t('delivery.shipToMe')}
             <span className="block text-xs text-gray-400">
-              Arrives {formatWindow(...windowOf('SHIPPING'))}
+              {t('delivery.arrives', { window: windowText('SHIPPING') })}
             </span>
           </span>
-          <span>{shipFee === 0 ? 'Free' : formatPrice(shipFee)}</span>
+          <span>{shipFee === 0 ? t('order.free') : formatPrice(shipFee)}</span>
         </label>
         {rules.pickupEnabled && (
           <label className="flex cursor-pointer items-center gap-3 rounded border border-gray-700 p-3 text-sm hover:bg-gray-900">
@@ -172,19 +180,19 @@ export function PlaceOrderButton({
               onChange={() => setDelivery('PICKUP')}
             />
             <span className="flex-1">
-              Pick up at the store
+              {t('delivery.pickup')}
               <span className="block text-xs text-gray-400">
-                Ready on {formatWindow(...windowOf('PICKUP'))}
+                {t('delivery.readyOn', { window: windowText('PICKUP') })}
               </span>
             </span>
-            <span>Free</span>
+            <span>{t('order.free')}</span>
           </label>
         )}
       </fieldset>
       {delivery === 'SHIPPING' && (
         <fieldset className="space-y-2">
           <legend className="mb-1 text-sm text-gray-400">
-            Delivery address
+            {t('delivery.address')}
           </legend>
           {savedAddresses.map((saved) => (
             <label
@@ -198,7 +206,7 @@ export function PlaceOrderButton({
                 onChange={() => setChoice(saved.id)}
               />
               <span>
-                {addressLines(saved).map((line) => (
+                {addressLines(saved, t).map((line) => (
                   <span key={line} className="block">
                     {line}
                   </span>
@@ -214,7 +222,7 @@ export function PlaceOrderButton({
                 checked={choice === 'new'}
                 onChange={() => setChoice('new')}
               />
-              Use another address
+              {t('delivery.another')}
             </label>
           )}
           <div
@@ -225,8 +233,9 @@ export function PlaceOrderButton({
                 key={f.key}
                 className={`space-y-1 text-sm ${f.wide ? 'sm:col-span-2' : ''}`}
               >
-                {f.label}
-                {f.required ? '' : ' (optional)'}
+                {f.required
+                  ? t(f.label)
+                  : t('delivery.optional', { label: t(f.label) })}
                 <input
                   className="w-full rounded border border-gray-500 bg-transparent p-2"
                   value={address[f.key]}
@@ -241,7 +250,7 @@ export function PlaceOrderButton({
         </fieldset>
       )}
       <p className="text-xl">
-        Total: <strong>{formatPrice(itemsCents + fee)}</strong>
+        {t('order.total')} <strong>{formatPrice(itemsCents + fee)}</strong>
       </p>
       <button
         type="button"
@@ -249,7 +258,7 @@ export function PlaceOrderButton({
         onClick={place}
         className="rounded bg-blue-600 px-5 py-2 font-semibold text-white hover:bg-blue-500 disabled:opacity-60"
       >
-        {busy ? 'Placing order...' : 'Place order'}
+        {busy ? t('checkout.placing') : t('checkout.place')}
       </button>
       <ErrorAlert error={error} />
     </div>
