@@ -2,13 +2,19 @@ import Link from 'next/link';
 import { getCurrentUser } from '@/lib/auth';
 import { getCart } from '@/lib/cart';
 import { imageSrc } from '@/lib/images';
+import { getT, getTheme } from '@/lib/i18n/server';
 import { menuFor } from '@/lib/menu';
 import { getStore } from '@/lib/stores';
 import { LogoutButton } from './LogoutButton';
+import { PreferencesControls } from './PreferencesControls';
 
 /** `storeSlug` is the store whose page this is, when it is a store page; the menu follows it. */
 export async function SiteHeader({ storeSlug }: { storeSlug?: string }) {
-  const user = await getCurrentUser();
+  const [user, t, theme] = await Promise.all([
+    getCurrentUser(),
+    getT(),
+    getTheme(),
+  ]);
   const store = storeSlug ? await getStore(storeSlug) : null;
   const cart =
     (user?.role === 'CUSTOMER' || user?.role === 'SELLER') && store
@@ -38,12 +44,12 @@ export async function SiteHeader({ storeSlug }: { storeSlug?: string }) {
               Orbit
             </Link>
           )}
-          <nav aria-label="Main" className="flex gap-4 text-sm">
+          <nav aria-label={t('menu.main')} className="flex gap-4 text-sm">
             {menuFor(user?.role, {
               store,
               cartCount: cart?.itemCount ?? 0,
               ownStore: user?.store,
-            }).map((item) => (
+            }, t).map((item) => (
               <Link
                 key={item.href}
                 href={item.href}
@@ -55,6 +61,7 @@ export async function SiteHeader({ storeSlug }: { storeSlug?: string }) {
           </nav>
         </div>
         <div className="flex items-center gap-3 text-sm">
+          <PreferencesControls initialTheme={theme} />
           {user ? (
             <>
               <span>
@@ -69,13 +76,13 @@ export async function SiteHeader({ storeSlug }: { storeSlug?: string }) {
                 href={store ? `/${store.slug}/login` : '/login'}
                 className="hover:underline"
               >
-                Sign in
+                {t('auth.signIn')}
               </Link>
               <Link
                 href={store ? `/${store.slug}/register` : '/sell'}
                 className="rounded bg-blue-600 px-3 py-1 text-white hover:bg-blue-700"
               >
-                {store ? 'Sign up' : 'Create account'}
+                {store ? t('auth.signUp') : t('auth.createAccount')}
               </Link>
             </>
           )}
