@@ -5,8 +5,11 @@ import {
   getAdminAudit,
   type AuditFilters,
 } from '@/lib/admin';
+import { getT } from '@/lib/i18n/server';
 
-export const metadata = { title: 'Audit trail | Orbit admin' };
+export async function generateMetadata() {
+  return { title: (await getT())('meta.audit-trail-orbit-admin') };
+}
 
 type Search = Record<string, string | string[] | undefined>;
 
@@ -46,12 +49,11 @@ export default async function AuditPage({
 }) {
   const filters = filtersOf(await searchParams);
   const base = adminPath();
-  const page = await getAdminAudit(filters);
+  const [page, t] = await Promise.all([getAdminAudit(filters), getT()]);
   if (!base || !page) {
     return (
       <p role="alert" className="text-red-400">
-        The audit trail could not be loaded. Check that the filters are valid
-        ids and dates.
+        {t('admin.audit.loadError')}
       </p>
     );
   }
@@ -59,14 +61,13 @@ export default async function AuditPage({
   void _after;
   return (
     <div className="space-y-5">
-      <h1 className="text-2xl font-bold">Audit trail</h1>
+      <h1 className="text-2xl font-bold">{t('admin.audit.title')}</h1>
       <p className="text-sm text-gray-400">
-        Every step of the agents and every approval, newest first. The log only
-        accepts inserts. Taking a file out is recorded in the log too.
+        {t('admin.audit.intro')}
       </p>
       <form className="grid gap-3 md:grid-cols-5" method="get">
         <label className="text-sm">
-          Order id
+          {t('admin.audit.orderId')}
           <input
             name="orderId"
             defaultValue={filters.orderId}
@@ -74,7 +75,7 @@ export default async function AuditPage({
           />
         </label>
         <label className="text-sm">
-          User id
+          {t('admin.audit.userId')}
           <input
             name="userId"
             defaultValue={filters.userId}
@@ -82,11 +83,11 @@ export default async function AuditPage({
           />
         </label>
         <label className="text-sm">
-          Tool
+          {t('admin.audit.tool')}
           <input name="tool" defaultValue={filters.tool} className={input} />
         </label>
         <label className="text-sm">
-          From
+          {t('admin.audit.from')}
           <input
             name="from"
             type="date"
@@ -95,7 +96,7 @@ export default async function AuditPage({
           />
         </label>
         <label className="text-sm">
-          Until
+          {t('admin.audit.until')}
           <input
             name="to"
             type="date"
@@ -108,37 +109,37 @@ export default async function AuditPage({
             type="submit"
             className="rounded bg-blue-600 px-3 py-2 text-sm text-white"
           >
-            Search
+            {t('admin.audit.search')}
           </button>
           <Link
             href={`/${base}/audit/export${auditQuery(forExport, { format: 'csv' })}`}
             className="rounded border border-gray-500 px-3 py-2 text-sm"
             prefetch={false}
           >
-            Download CSV
+            {t('admin.audit.csv')}
           </Link>
           <Link
             href={`/${base}/audit/export${auditQuery(forExport, { format: 'json' })}`}
             className="rounded border border-gray-500 px-3 py-2 text-sm"
             prefetch={false}
           >
-            Download JSON
+            {t('admin.audit.json')}
           </Link>
         </div>
       </form>
       {page.items.length === 0 ? (
-        <p className="text-gray-400">No entry matches these filters.</p>
+        <p className="text-gray-400">{t('admin.audit.none')}</p>
       ) : (
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
             <thead className="text-gray-400">
               <tr>
-                <th className="py-2 pr-3">When (UTC)</th>
-                <th className="pr-3">Tool</th>
-                <th className="pr-3">Outcome</th>
-                <th className="pr-3">Actor</th>
-                <th className="pr-3">Approved by</th>
-                <th>Details</th>
+                <th className="py-2 pr-3">{t('admin.logs.when')}</th>
+                <th className="pr-3">{t('admin.audit.tool')}</th>
+                <th className="pr-3">{t('admin.audit.outcome')}</th>
+                <th className="pr-3">{t('admin.audit.actor')}</th>
+                <th className="pr-3">{t('admin.audit.approvedBy')}</th>
+                <th>{t('admin.audit.details')}</th>
               </tr>
             </thead>
             <tbody>
@@ -173,7 +174,7 @@ export default async function AuditPage({
           href={`/${base}/audit${auditQuery(forExport, { after: page.next })}`}
           className="text-sm text-blue-400 hover:underline"
         >
-          Older entries
+          {t('admin.audit.older')}
         </Link>
       )}
     </div>

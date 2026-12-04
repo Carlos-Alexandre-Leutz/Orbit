@@ -1,3 +1,6 @@
+import { catalogs } from './i18n/catalog';
+import { createTranslator, type Translator } from './i18n/translate';
+
 export const PERIODS = [7, 30, 90] as const;
 
 /** Reads `?days=` from the address; anything but a known period means 30. */
@@ -14,10 +17,13 @@ export function barPercents(values: number[]): number[] {
 }
 
 /** "about 3 days", "about 4 months", or a dash when nothing sold and there is no pace to go by. */
-export function lastsLabel(daysLeft: number | null): string {
+export function lastsLabel(
+  daysLeft: number | null,
+  t: Translator = createTranslator(catalogs.en),
+): string {
   if (daysLeft === null) return '—';
-  if (daysLeft <= 0) return 'less than a day';
-  if (daysLeft === 1) return 'about 1 day';
-  if (daysLeft < 60) return `about ${daysLeft} days`;
-  return `about ${Math.round(daysLeft / 30)} months`;
+  if (daysLeft <= 0) return t('sales.lastsLessThanDay');
+  if (daysLeft === 1) return t('sales.lastsOneDay');
+  if (daysLeft < 60) return t('sales.lastsDays', { count: daysLeft });
+  return t('sales.lastsMonths', { count: Math.round(daysLeft / 30) });
 }

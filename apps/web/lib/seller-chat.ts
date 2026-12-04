@@ -4,6 +4,9 @@ import {
   type StoreChatMessage,
 } from './store-chat';
 
+import { catalogs } from './i18n/catalog';
+import { createTranslator, type Translator } from './i18n/translate';
+
 export { MAX_HISTORY, recentHistory };
 export type { StoreChatMessage };
 
@@ -33,6 +36,7 @@ export async function askSeller(
   message: string,
   history: StoreChatMessage[],
   fetcher: typeof fetch = fetch,
+  t: Translator = createTranslator(catalogs.en),
 ): Promise<SellerAnswer> {
   try {
     const response = await fetcher('/api/bff/seller/chat', {
@@ -46,6 +50,7 @@ export async function askSeller(
     const data = (await response.json().catch(() => ({}))) as {
       message?: string | string[];
       approvalId?: string | null;
+      code?: string;
     };
     const text = messageOf(data);
     if (response.ok && text) {
@@ -54,12 +59,15 @@ export async function askSeller(
     if (response.status === 429) {
       return {
         ok: false,
-        text: text ?? 'Too many questions for now. Please try again later.',
+        text:
+          data.code === 'RATE_LIMITED'
+            ? t('chat.tooMany')
+            : (text ?? t('chat.tooMany')),
       };
     }
-    return { ok: false, text: 'The assistant is not available right now.' };
+    return { ok: false, text: t('chat.unavailable') };
   } catch {
-    return { ok: false, text: 'The assistant could not be reached.' };
+    return { ok: false, text: t('chat.unreachable') };
   }
 }
 
@@ -100,6 +108,7 @@ export async function decideApproval(
   decision: 'approve' | 'reject',
   confirmAmountCents?: number,
   fetcher: typeof fetch = fetch,
+  t: Translator = createTranslator(catalogs.en),
 ): Promise<{ ok: boolean; text: string }> {
   try {
     const response = await fetcher(
@@ -119,18 +128,19 @@ export async function decideApproval(
     if (!response.ok) {
       return {
         ok: false,
-        text: messageOf(data) ?? 'Could not complete this decision.',
+        text: messageOf(data) ?? t('sellerChat.decisionFailed'),
       };
     }
-    if (decision === 'reject') return { ok: true, text: 'Change rejected.' };
+    if (decision === 'reject')
+      return { ok: true, text: t('sellerChat.rejected') };
     if (data.result && data.result.ok === false) {
       return {
         ok: false,
-        text: data.result.error?.message ?? 'The change could not be made.',
+        text: data.result.error?.message ?? t('sellerChat.changeFailed'),
       };
     }
-    return { ok: true, text: 'Done. The change was made.' };
+    return { ok: true, text: t('sellerChat.done') };
   } catch {
-    return { ok: false, text: 'Could not reach the server.' };
+    return { ok: false, text: t('sellerChat.unreachable') };
   }
 }

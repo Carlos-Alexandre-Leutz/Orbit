@@ -3,6 +3,8 @@
 import { ErrorAlert } from '@/components/AlertProvider';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
+import type { Translator } from '@/lib/i18n/translate';
+import { useT } from './I18nProvider';
 import { centsToInput, parsePriceToCents } from '@/lib/catalog';
 import {
   HIGHLIGHT_PRESETS,
@@ -17,6 +19,7 @@ import { TemplatePreview } from './TemplatePreview';
 import { TEMPLATES, templateOf } from '@/lib/templates';
 
 async function call(
+  t: Translator,
   path: string,
   method: 'POST' | 'PATCH',
   body?: object,
@@ -34,10 +37,10 @@ async function call(
     const message = data?.message;
     return (
       (Array.isArray(message) ? message.join(', ') : message) ??
-      'Something went wrong. Try again.'
+      t('common.error.generic')
     );
   } catch {
-    return 'The server is not reachable. Try again.';
+    return t('common.error.unreachable');
   }
 }
 
@@ -50,6 +53,7 @@ export function ShipDeliverButton({
   status: string;
 }) {
   const router = useRouter();
+  const t = useT();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [tracking, setTracking] = useState('');
@@ -61,6 +65,7 @@ export function ShipDeliverButton({
     setBusy(true);
     setError(null);
     const failure = await call(
+      t,
       `/api/bff/orders/${orderId}/${action}`,
       'POST',
       action === 'ship' && tracking.trim()
@@ -78,9 +83,9 @@ export function ShipDeliverButton({
         <input
           value={tracking}
           onChange={(e) => setTracking(e.target.value)}
-          placeholder="Tracking code (optional)"
+          placeholder={t('panel.ship.trackingPlaceholder')}
           maxLength={60}
-          aria-label="Tracking code"
+          aria-label={t('panel.ship.trackingLabel')}
           className="w-44 rounded border border-gray-500 bg-transparent p-1 text-sm"
         />
       )}
@@ -93,8 +98,8 @@ export function ShipDeliverButton({
         {busy
           ? '...'
           : action === 'ship'
-            ? 'Mark as shipped'
-            : 'Mark as delivered'}
+            ? t('panel.ship.markShipped')
+            : t('panel.ship.markDelivered')}
       </button>
       <ErrorAlert error={error} />
     </div>
@@ -102,19 +107,24 @@ export function ShipDeliverButton({
 }
 
 /** Same rules as the API: an e-mail with a real domain ending, a phone of 8 to 15 digits, or empty. */
-function contactProblem(email: string, phone: string): string | null {
+function contactProblem(
+  t: Translator,
+  email: string,
+  phone: string,
+): string | null {
   if (email && !/^[^\s@]+@[^\s@]+\.[A-Za-z]{2,}$/.test(email)) {
-    return 'Enter a valid contact e-mail, such as name@example.com.';
+    return t('panel.contact.badEmail');
   }
   const digits = phone.replace(/\D/g, '').length;
   if (phone && (!/^\+?[\d\s().-]+$/.test(phone) || digits < 8 || digits > 15)) {
-    return 'Enter a valid contact phone with 8 to 15 digits, such as +55 48 99999-9999.';
+    return t('panel.contact.badPhone');
   }
   return null;
 }
 
 export function StoreSettingsForm({ initial }: { initial: OwnStore }) {
   const router = useRouter();
+  const t = useT();
   const [values, setValues] = useState({
     name: initial.name,
     description: initial.description,
@@ -137,14 +147,18 @@ export function StoreSettingsForm({ initial }: { initial: OwnStore }) {
 
   async function submit(event: React.FormEvent) {
     event.preventDefault();
-    const invalid = contactProblem(values.contactEmail, values.contactPhone);
+    const invalid = contactProblem(
+      t,
+      values.contactEmail,
+      values.contactPhone,
+    );
     if (invalid) {
       setMessage({ ok: false, text: invalid });
       return;
     }
     setBusy(true);
     setMessage(null);
-    const failure = await call('/api/bff/stores/mine', 'PATCH', {
+    const failure = await call(t, '/api/bff/stores/mine', 'PATCH', {
       ...values,
       template,
       logoImageId: logo,
@@ -152,7 +166,9 @@ export function StoreSettingsForm({ initial }: { initial: OwnStore }) {
     });
     setBusy(false);
     setMessage(
-      failure ? { ok: false, text: failure } : { ok: true, text: 'Saved.' },
+      failure
+        ? { ok: false, text: failure }
+        : { ok: true, text: t('form.saved') },
     );
     if (!failure) router.refresh();
   }
@@ -161,7 +177,7 @@ export function StoreSettingsForm({ initial }: { initial: OwnStore }) {
   return (
     <form onSubmit={submit} className="max-w-2xl space-y-4">
       <label className="block space-y-1 text-sm">
-        Store name
+        {t('panel.settings.name')}
         <input
           className={field}
           value={values.name}
@@ -172,17 +188,17 @@ export function StoreSettingsForm({ initial }: { initial: OwnStore }) {
         />
       </label>
       <label className="block space-y-1 text-sm">
-        Tagline
+        {t('panel.settings.tagline')}
         <input
           className={field}
           value={values.tagline}
           onChange={(e) => set('tagline')(e.target.value)}
           maxLength={120}
-          placeholder="One line that says what you sell"
+          placeholder={t('panel.settings.taglinePlaceholder')}
         />
       </label>
       <label className="block space-y-1 text-sm">
-        Description
+        {t('panel.settings.description')}
         <textarea
           className={field}
           rows={4}
@@ -192,51 +208,55 @@ export function StoreSettingsForm({ initial }: { initial: OwnStore }) {
         />
       </label>
       <label className="flex items-center gap-3 text-sm">
-        Main color
+        {t('panel.settings.color')}
         <input
           type="color"
           value={values.primaryColor}
           onChange={(e) => set('primaryColor')(e.target.value)}
-          aria-label="Main color"
+          aria-label={t('panel.settings.color')}
         />
         <span className="font-mono text-gray-400">{values.primaryColor}</span>
       </label>
       <fieldset className="space-y-2">
-        <legend className="text-sm">Template</legend>
+        <legend className="text-sm">{t('panel.settings.template')}</legend>
         <ul className="grid gap-3 sm:grid-cols-3">
-          {TEMPLATES.map((t) => (
-            <li key={t.id}>
+          {TEMPLATES.map((option) => (
+            <li key={option.id}>
               <label
-                className={`block h-full cursor-pointer space-y-2 rounded-lg border p-2 text-sm hover:bg-gray-900 ${template === t.id ? 'border-green-500 bg-gray-900' : 'border-gray-700'}`}
+                className={`block h-full cursor-pointer space-y-2 rounded-lg border p-2 text-sm hover:bg-gray-900 ${template === option.id ? 'border-green-500 bg-gray-900' : 'border-gray-700'}`}
               >
-                <TemplatePreview id={t.id} color={values.primaryColor} />
+                <TemplatePreview id={option.id} color={values.primaryColor} />
                 <span className="flex items-center gap-2">
                   <input
                     type="radio"
                     name="template"
-                    checked={template === t.id}
-                    onChange={() => setTemplate(t.id)}
+                    checked={template === option.id}
+                    onChange={() => setTemplate(option.id)}
                   />
-                  {t.label}
+                  {t(option.labelKey)}
                 </span>
               </label>
             </li>
           ))}
         </ul>
       </fieldset>
-      <SingleImageField label="Logo" value={logo} onChange={setLogo} />
+      <SingleImageField
+        label={t('panel.settings.logo')}
+        value={logo}
+        onChange={setLogo}
+      />
       <GalleryField
-        label="Banners (up to 5)"
-        hint="Shown at the top of your store, in this order. With more than one, they turn into a carousel. A wide picture works best, for example 1600 × 500 pixels (PNG, JPEG or WebP, up to 2 MB each)."
-        itemName="Banner"
-        limitText="A store has at most 5 banners."
-        addText="Add banners"
+        label={t('panel.settings.banners')}
+        hint={t('panel.settings.bannersHint')}
+        itemName={t('panel.settings.bannerItem')}
+        limitText={t('panel.settings.bannersLimit')}
+        addText={t('panel.settings.bannersAdd')}
         value={banners}
         onChange={setBanners}
         max={5}
       />
       <label className="block space-y-1 text-sm">
-        Contact e-mail
+        {t('panel.settings.contactEmail')}
         <input
           type="email"
           autoComplete="email"
@@ -247,7 +267,7 @@ export function StoreSettingsForm({ initial }: { initial: OwnStore }) {
         />
       </label>
       <label className="block space-y-1 text-sm">
-        Contact phone
+        {t('panel.settings.contactPhone')}
         <input
           type="tel"
           autoComplete="tel"
@@ -273,7 +293,7 @@ export function StoreSettingsForm({ initial }: { initial: OwnStore }) {
         disabled={busy}
         className="rounded bg-green-600 px-4 py-2 text-white hover:bg-green-700 disabled:opacity-60"
       >
-        {busy ? 'Saving...' : 'Save'}
+        {busy ? t('form.saving') : t('form.save')}
       </button>
     </form>
   );
@@ -282,6 +302,7 @@ export function StoreSettingsForm({ initial }: { initial: OwnStore }) {
 /** Publish the store (it becomes visible at its link) or take it back to a draft. */
 export function PublishButton({ published }: { published: boolean }) {
   const router = useRouter();
+  const t = useT();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [needsPlan, setNeedsPlan] = useState(false);
@@ -304,11 +325,11 @@ export function PublishButton({ published }: { published: boolean }) {
         const message = data?.message;
         setError(
           (Array.isArray(message) ? message.join(', ') : message) ??
-            'Something went wrong. Try again.',
+            t('common.error.generic'),
         );
       }
     } catch {
-      setError('The server is not reachable. Try again.');
+      setError(t('common.error.unreachable'));
     }
     setBusy(false);
     router.refresh();
@@ -325,12 +346,10 @@ export function PublishButton({ published }: { published: boolean }) {
         >
           <div className="w-full max-w-md space-y-4 rounded-lg border border-gray-600 bg-gray-900 p-6">
             <h2 id="start-trial-title" className="text-lg font-semibold">
-              Start your free trial to open your store
+              {t('panel.publish.trialTitle')}
             </h2>
             <p className="text-sm text-gray-300">
-              To open your store to the public you need an active plan. Start
-              your free trial in Billing: nothing is charged during the free
-              days, and you can cancel before they end.
+              {t('panel.publish.trialText')}
             </p>
             <div className="flex justify-end gap-2">
               <button
@@ -338,14 +357,14 @@ export function PublishButton({ published }: { published: boolean }) {
                 onClick={() => setNeedsPlan(false)}
                 className="rounded border border-gray-500 px-4 py-2 text-sm hover:bg-gray-800"
               >
-                Not now
+                {t('panel.publish.notNow')}
               </button>
               <button
                 type="button"
                 onClick={() => router.push('/panel/billing')}
                 className="rounded bg-green-600 px-4 py-2 text-sm font-semibold text-white hover:bg-green-700"
               >
-                Start free trial
+                {t('panel.publish.startTrial')}
               </button>
             </div>
           </div>
@@ -364,8 +383,8 @@ export function PublishButton({ published }: { published: boolean }) {
         {busy
           ? '...'
           : published
-            ? 'Unpublish (back to draft)'
-            : 'Publish store'}
+            ? t('panel.publish.unpublish')
+            : t('panel.publish.publish')}
       </button>
       <ErrorAlert error={error} />
     </div>
@@ -387,12 +406,13 @@ export function ShippingForm({
   };
 }) {
   const router = useRouter();
+  const t = useT();
   // One row per state the seller priced apart from the general days.
   const [byState, setByState] = useState(
-    Object.entries(initial.deliveryByState ?? {}).map(([state, t]) => ({
+    Object.entries(initial.deliveryByState ?? {}).map(([state, trip]) => ({
       state,
-      min: String(t.min),
-      max: String(t.max),
+      min: String(trip.min),
+      max: String(trip.max),
     })),
   );
   // The same defaults as the database, in case the API answers without them.
@@ -420,19 +440,19 @@ export function ShippingForm({
     if (flatCents === null || (freeOver.trim() !== '' && freeCents === null)) {
       setMessage({
         ok: false,
-        text: 'Enter amounts like 9.90 (no thousands separator, at most 2 decimals).',
+        text: t('panel.shipForm.badAmount'),
       });
       return;
     }
     const days = [handling, daysMin, daysMax].map((v) => Number(v.trim()));
     if (days.some((n) => !Number.isInteger(n) || n < 0)) {
-      setMessage({ ok: false, text: 'Days must be whole numbers, 0 or more.' });
+      setMessage({ ok: false, text: t('panel.shipForm.badDays') });
       return;
     }
     if (days[1] > days[2]) {
       setMessage({
         ok: false,
-        text: 'The shortest trip cannot be longer than the longest.',
+        text: t('panel.shipForm.minOverMax'),
       });
       return;
     }
@@ -449,18 +469,21 @@ export function ShippingForm({
       ) {
         setMessage({
           ok: false,
-          text: 'Each state needs whole days, with the shortest not above the longest.',
+          text: t('panel.shipForm.badState'),
         });
         return;
       }
       if (table[row.state]) {
-        setMessage({ ok: false, text: `${row.state} is listed twice.` });
+        setMessage({
+          ok: false,
+          text: t('panel.shipForm.twice', { state: row.state }),
+        });
         return;
       }
       table[row.state] = { min, max };
     }
     setBusy(true);
-    const failure = await call('/api/bff/stores/mine', 'PATCH', {
+    const failure = await call(t, '/api/bff/stores/mine', 'PATCH', {
       deliveryByState: table,
       shippingFlatCents: flatCents,
       freeShippingOverCents: freeCents,
@@ -471,7 +494,9 @@ export function ShippingForm({
     });
     setBusy(false);
     setMessage(
-      failure ? { ok: false, text: failure } : { ok: true, text: 'Saved.' },
+      failure
+        ? { ok: false, text: failure }
+        : { ok: true, text: t('form.saved') },
     );
     if (!failure) router.refresh();
   }
@@ -480,7 +505,7 @@ export function ShippingForm({
   return (
     <form onSubmit={submit} className="max-w-xl space-y-4">
       <label className="block space-y-1 text-sm">
-        Shipping fee (USD, 0 for free shipping)
+        {t('panel.shipForm.fee')}
         <input
           className={field}
           value={flat}
@@ -489,7 +514,7 @@ export function ShippingForm({
         />
       </label>
       <label className="block space-y-1 text-sm">
-        Free shipping for orders from (USD, leave empty for never)
+        {t('panel.shipForm.freeFrom')}
         <input
           className={field}
           value={freeOver}
@@ -504,17 +529,17 @@ export function ShippingForm({
           checked={pickup}
           onChange={(e) => setPickup(e.target.checked)}
         />
-        Customers may pick their order up at the store (no shipping fee)
+        {t('panel.shipForm.pickup')}
       </label>
       <fieldset className="space-y-2">
         <legend className="mb-1 text-sm text-gray-400">
-          Delivery time (business days)
+          {t('panel.shipForm.deliveryTime')}
         </legend>
         <div className="flex flex-wrap gap-3">
           {[
-            ['Days to prepare an order', handling, setHandling],
-            ['Shortest trip', daysMin, setDaysMin],
-            ['Longest trip', daysMax, setDaysMax],
+            [t('panel.shipForm.handling'), handling, setHandling],
+            [t('panel.shipForm.shortest'), daysMin, setDaysMin],
+            [t('panel.shipForm.longest'), daysMax, setDaysMax],
           ].map(([label, value, set]) => (
             <label key={label as string} className="space-y-1 text-sm">
               {label as string}
@@ -528,18 +553,15 @@ export function ShippingForm({
           ))}
         </div>
         <p className="text-xs text-gray-400">
-          The customer is promised: preparation plus the shortest trip, up to
-          preparation plus the longest. Weekends are not counted.
+          {t('panel.shipForm.promise')}
         </p>
         <p className="pt-2 text-sm text-gray-400">
-          By destination state: a state listed here uses its own trip days
-          instead of the general ones above (for example, a store in Acre takes
-          longer to reach Santa Catarina than another store in Acre).
+          {t('panel.shipForm.byState')}
         </p>
         {byState.map((row, index) => (
           <div key={index} className="flex flex-wrap items-end gap-3">
             <label className="space-y-1 text-sm">
-              State
+              {t('panel.shipForm.state')}
               <select
                 className="block rounded border border-gray-500 bg-black p-2"
                 value={row.state}
@@ -551,7 +573,7 @@ export function ShippingForm({
                   )
                 }
               >
-                <option value="">Choose</option>
+                <option value="">{t('panel.shipForm.choose')}</option>
                 {BRAZIL_STATES.map((uf) => (
                   <option key={uf} value={uf}>
                     {uf}
@@ -561,7 +583,9 @@ export function ShippingForm({
             </label>
             {(['min', 'max'] as const).map((side) => (
               <label key={side} className="space-y-1 text-sm">
-                {side === 'min' ? 'Shortest trip' : 'Longest trip'}
+                {side === 'min'
+                  ? t('panel.shipForm.shortest')
+                  : t('panel.shipForm.longest')}
                 <input
                   className="block w-28 rounded border border-gray-500 bg-transparent p-2"
                   value={row[side]}
@@ -581,7 +605,7 @@ export function ShippingForm({
               onClick={() => setByState(byState.filter((_, i) => i !== index))}
               className="rounded border border-gray-500 px-3 py-2 text-sm hover:bg-gray-800"
             >
-              Remove
+              {t('form.remove')}
             </button>
           </div>
         ))}
@@ -592,7 +616,7 @@ export function ShippingForm({
           }
           className="rounded border border-gray-500 px-3 py-2 text-sm hover:bg-gray-800"
         >
-          Add a state
+          {t('panel.shipForm.addState')}
         </button>
       </fieldset>
       {message && (
@@ -610,7 +634,7 @@ export function ShippingForm({
         disabled={busy}
         className="rounded bg-green-600 px-4 py-2 text-white hover:bg-green-700 disabled:opacity-60"
       >
-        {busy ? 'Saving...' : 'Save'}
+        {busy ? t('form.saving') : t('form.save')}
       </button>
     </form>
   );
@@ -619,6 +643,7 @@ export function ShippingForm({
 /** The reassurances shown under the banner: tick up to four, and rewrite the text of each. */
 export function HighlightsForm({ initial }: { initial: Highlight[] }) {
   const router = useRouter();
+  const t = useT();
   const [chosen, setChosen] = useState<Highlight[]>(initial);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(
@@ -638,14 +663,16 @@ export function HighlightsForm({ initial }: { initial: Highlight[] }) {
     event.preventDefault();
     setBusy(true);
     setMessage(null);
-    const failure = await call('/api/bff/stores/mine', 'PATCH', {
+    const failure = await call(t, '/api/bff/stores/mine', 'PATCH', {
       highlights: chosen.map((h) =>
         h.text?.trim() ? { id: h.id, text: h.text.trim() } : { id: h.id },
       ),
     });
     setBusy(false);
     setMessage(
-      failure ? { ok: false, text: failure } : { ok: true, text: 'Saved.' },
+      failure
+        ? { ok: false, text: failure }
+        : { ok: true, text: t('form.saved') },
     );
     if (!failure) router.refresh();
   }
@@ -674,16 +701,18 @@ export function HighlightsForm({ initial }: { initial: Highlight[] }) {
                 <span aria-hidden="true" className="text-xl">
                   {preset.icon}
                 </span>
-                <span className="font-medium">{preset.title}</span>
+                <span className="font-medium">{t(preset.titleKey)}</span>
               </label>
               {on && (
                 <input
                   className="mt-2 w-full rounded border border-gray-500 bg-transparent p-2 text-sm"
                   value={current?.text ?? ''}
                   onChange={(e) => setText(preset.id, e.target.value)}
-                  placeholder={preset.text}
+                  placeholder={t(preset.textKey)}
                   maxLength={80}
-                  aria-label={`Text for ${preset.title}`}
+                  aria-label={t('panel.highlights.textFor', {
+                    title: t(preset.titleKey),
+                  })}
                 />
               )}
             </li>
@@ -691,8 +720,10 @@ export function HighlightsForm({ initial }: { initial: Highlight[] }) {
         })}
       </ul>
       <p className="text-xs text-gray-400">
-        {chosen.length} of {MAX_HIGHLIGHTS} chosen. Leave the text empty to use
-        the suggested one.
+        {t('panel.highlights.chosen', {
+          count: chosen.length,
+          max: MAX_HIGHLIGHTS,
+        })}
       </p>
       {message && (
         <p
@@ -709,7 +740,7 @@ export function HighlightsForm({ initial }: { initial: Highlight[] }) {
         disabled={busy}
         className="rounded bg-green-600 px-4 py-2 text-white hover:bg-green-700 disabled:opacity-60"
       >
-        {busy ? 'Saving...' : 'Save'}
+        {busy ? t('form.saving') : t('form.save')}
       </button>
     </form>
   );
@@ -724,6 +755,7 @@ export function InvoiceField({
   initial: string | null;
 }) {
   const router = useRouter();
+  const t = useT();
   const [value, setValue] = useState(initial ?? '');
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(
@@ -733,12 +765,14 @@ export function InvoiceField({
   async function save() {
     setBusy(true);
     setMessage(null);
-    const failure = await call(`/api/bff/orders/${orderId}/invoice`, 'POST', {
+    const failure = await call(t, `/api/bff/orders/${orderId}/invoice`, 'POST', {
       invoiceUrl: value.trim(),
     });
     setBusy(false);
     setMessage(
-      failure ? { ok: false, text: failure } : { ok: true, text: 'Saved.' },
+      failure
+        ? { ok: false, text: failure }
+        : { ok: true, text: t('form.saved') },
     );
     if (!failure) router.refresh();
   }
@@ -749,9 +783,9 @@ export function InvoiceField({
         <input
           value={value}
           onChange={(e) => setValue(e.target.value)}
-          placeholder="Invoice link (https://...)"
+          placeholder={t('panel.invoice.placeholder')}
           maxLength={500}
-          aria-label="Invoice link"
+          aria-label={t('panel.invoice.label')}
           className="w-52 rounded border border-gray-500 bg-transparent p-1 text-xs"
         />
         <button
@@ -760,7 +794,7 @@ export function InvoiceField({
           disabled={busy || value.trim() === (initial ?? '')}
           className="rounded border border-gray-500 px-2 text-xs hover:bg-gray-800 disabled:opacity-50"
         >
-          {busy ? '...' : 'Save'}
+          {busy ? '...' : t('form.save')}
         </button>
       </div>
       {message && (

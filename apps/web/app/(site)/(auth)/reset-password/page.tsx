@@ -2,10 +2,12 @@
 
 import { useState, useEffect, Suspense } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
+import { useT } from '@/components/I18nProvider';
 
 function ResetPasswordForm() {
   const searchParams = useSearchParams();
   const router = useRouter();
+  const t = useT();
 
   const [token, setToken] = useState<string | null>(null);
   const [newPassword, setNewPassword] = useState('');
@@ -20,26 +22,26 @@ function ResetPasswordForm() {
     if (tokenFromUrl) {
       setToken(tokenFromUrl);
     } else {
-      setError('Invalid or missing token.');
+      setError(t('reset.invalidToken'));
     }
-  }, [searchParams]);
+  }, [searchParams, t]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
 
     if (!token) {
-      setError('Invalid or missing token.');
+      setError(t('reset.invalidToken'));
       return;
     }
 
     if (newPassword.length < 6) {
-      setError('The password must be at least 6 characters long.');
+      setError(t('reset.tooShort'));
       return;
     }
 
     if (newPassword !== confirmPassword) {
-      setError('The passwords do not match.');
+      setError(t('auth.mismatch'));
       return;
     }
 
@@ -57,7 +59,7 @@ function ResetPasswordForm() {
       };
 
       if (!response.ok) {
-        throw new Error(data.message || 'Error resetting the password.');
+        throw new Error(data.message || t('reset.failed'));
       }
 
       setSuccess(true);
@@ -69,7 +71,7 @@ function ResetPasswordForm() {
       setError(
         err instanceof Error && err.message
           ? err.message
-          : 'An unexpected error occurred.',
+          : t('reset.unexpected'),
       );
     } finally {
       setLoading(false);
@@ -80,10 +82,10 @@ function ResetPasswordForm() {
     <div className="min-h-screen flex items-center justify-center bg-black-50 px-4">
       <div className="max-w-md w-full bg-black p-8 rounded-lg shadow-md border border-gray-100">
         <h2 className="text-2xl font-bold text-center text-white-800 mb-2">
-          Reset Password
+          {t('forgot.title')}
         </h2>
         <p className="text-sm text-center text-white-500 mb-6">
-          Enter your new password below.
+          {t('reset.intro')}
         </p>
 
         {error && (
@@ -94,16 +96,16 @@ function ResetPasswordForm() {
 
         {success ? (
           <div className="p-4 bg-green-50 border-l-4 border-green-500 text-green-700 text-sm rounded text-center">
-            <p className="font-bold">Password changed successfully!</p>
+            <p className="font-bold">{t('reset.done')}</p>
             <p className="mt-1">
-              Redirecting to the login page in a moment....
+              {t('reset.redirecting')}
             </p>
           </div>
         ) : (
           <form onSubmit={handleSubmit} className="space-y-4">
             <div>
               <label className="block text-sm font-medium text-white-700 mb-1">
-                New Password
+                {t('reset.newPassword')}
               </label>
               <input
                 type="password"
@@ -117,7 +119,7 @@ function ResetPasswordForm() {
 
             <div>
               <label className="block text-sm font-medium text-white-700 mb-1">
-                Confirm New Password
+                {t('reset.confirmNew')}
               </label>
               <input
                 type="password"
@@ -134,7 +136,7 @@ function ResetPasswordForm() {
               disabled={loading || !token}
               className="w-full bg-blue-600 hover:bg-blue-700 text-white font-medium py-2 px-4 rounded-md transition duration-200 disabled:opacity-50"
             >
-              {loading ? 'Saving...' : 'Reset Password'}
+              {loading ? t('reset.saving') : t('forgot.title')}
             </button>
           </form>
         )}
@@ -144,11 +146,12 @@ function ResetPasswordForm() {
 }
 
 export default function ResetPasswordPage() {
+  const t = useT();
   return (
     <Suspense
       fallback={
         <div className="min-h-screen flex items-center justify-center text-white">
-          Loading...
+          {t('common.loading')}
         </div>
       }
     >

@@ -12,6 +12,7 @@ import {
   parseCatalogParams,
   type ProductPage,
 } from '@/lib/catalog';
+import { getT } from '@/lib/i18n/server';
 import { getStore, getStoreCategories } from '@/lib/stores';
 import { GRID_CLASS, templateOf } from '@/lib/templates';
 
@@ -20,8 +21,13 @@ export async function generateMetadata({
 }: {
   params: Promise<{ store: string }>;
 }) {
-  const store = await getStore((await params).store);
-  return { title: store ? `${store.name} | Orbit` : 'Store not found | Orbit' };
+  const [store, t] = await Promise.all([
+    getStore((await params).store),
+    getT(),
+  ]);
+  return {
+    title: store ? `${store.name} | Orbit` : t('meta.storeNotFound'),
+  };
 }
 
 export default async function StorePage({
@@ -32,6 +38,7 @@ export default async function StorePage({
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const { store: slug } = await routeParams;
+  const t = await getT();
   const store = await getStore(slug);
   if (!store) notFound();
   const base = `/${store.slug}`;
@@ -55,8 +62,8 @@ export default async function StorePage({
 
   const categoryName = categories.find((c) => c.slug === params.category)?.name;
   const title = params.q
-    ? `Results for “${params.q}”`
-    : (categoryName ?? 'Our products');
+    ? t('store.results', { query: params.q })
+    : (categoryName ?? t('store.ourProducts'));
 
   return (
     <main className="mx-auto w-full max-w-6xl flex-1 space-y-8 px-4 py-6">
@@ -64,8 +71,8 @@ export default async function StorePage({
       <BenefitsStrip store={store} />
 
       {categories.length > 0 && (
-        <section aria-label="Categories" className="space-y-4">
-          <h2 className="text-center text-2xl font-bold">Shop by category</h2>
+        <section aria-label={t('header.categories')} className="space-y-4">
+          <h2 className="text-center text-2xl font-bold">{t('store.shopByCategory')}</h2>
           <ul className="flex flex-wrap justify-center gap-3">
             {categories.map((category) => (
               <li key={category.slug}>
@@ -99,12 +106,17 @@ export default async function StorePage({
           )}
           <p className="text-gray-400">
             {products.ok
-              ? `${products.data.total} product${products.data.total === 1 ? '' : 's'}`
+              ? t(
+                  products.data.total === 1
+                    ? 'store.productCount.one'
+                    : 'store.productCount.other',
+                  { count: products.data.total },
+                )
               : ''}
           </p>
           <div className="flex flex-wrap items-center gap-3">
             <label className="flex items-center gap-2">
-              Sort by
+              {t('store.sortBy')}
               <select
                 name="sort"
                 defaultValue={params.sort}
@@ -112,7 +124,7 @@ export default async function StorePage({
               >
                 {SORTS.map((s) => (
                   <option key={s.value} value={s.value}>
-                    {s.label}
+                    {t(s.labelKey)}
                   </option>
                 ))}
               </select>
@@ -124,17 +136,17 @@ export default async function StorePage({
                 value="true"
                 defaultChecked={params.inStock}
               />
-              In stock only
+              {t('store.inStockOnly')}
             </label>
             <button
               type="submit"
               className="rounded border border-gray-600 px-3 py-1.5 hover:bg-gray-800"
             >
-              Apply
+              {t('store.apply')}
             </button>
             {(params.q || params.category || params.inStock) && (
               <Link href={base} className="text-blue-400 hover:underline">
-                Clear
+                {t('store.clear')}
               </Link>
             )}
           </div>
@@ -142,13 +154,13 @@ export default async function StorePage({
 
         {!products.ok ? (
           <p role="alert" className="text-red-400">
-            {messageOf(products.data, 'The catalog could not be loaded.')}
+            {messageOf(products.data, t('store.catalogError'))}
           </p>
         ) : products.data.items.length === 0 ? (
           <p className="py-10 text-center text-gray-400">
             {params.q || params.category || params.inStock
-              ? 'No products match your search.'
-              : 'This store has no products yet.'}
+              ? t('store.noMatch')
+              : t('store.noProducts')}
           </p>
         ) : (
           <ul className={GRID_CLASS[templateOf(store.template)]}>
@@ -160,7 +172,7 @@ export default async function StorePage({
 
         {pages > 1 && (
           <nav
-            aria-label="Pages"
+            aria-label={t('store.pages')}
             className="flex items-center justify-between text-sm"
           >
             {params.page > 1 ? (
@@ -168,20 +180,20 @@ export default async function StorePage({
                 href={catalogHref(params, { page: params.page - 1 }, base)}
                 className="hover:underline"
               >
-                Previous
+                {t('store.previous')}
               </Link>
             ) : (
               <span />
             )}
             <span>
-              Page {params.page} of {pages}
+              {t('store.pageOf', { page: params.page, pages })}
             </span>
             {params.page < pages ? (
               <Link
                 href={catalogHref(params, { page: params.page + 1 }, base)}
                 className="hover:underline"
               >
-                Next
+                {t('store.next')}
               </Link>
             ) : (
               <span />

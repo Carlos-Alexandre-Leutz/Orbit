@@ -9,6 +9,7 @@ import {
   useRef,
   useState,
 } from 'react';
+import { useT } from './I18nProvider';
 
 interface Alerts {
   /** Shows an error in a dialog the person must dismiss. */
@@ -24,6 +25,7 @@ export const useAlerts = () => useContext(AlertContext);
  * (a refused card, a rule of the store) is never lost in a red line under a form.
  */
 export function AlertProvider({ children }: { children: React.ReactNode }) {
+  const t = useT();
   const [message, setMessage] = useState<string | null>(null);
   const ok = useRef<HTMLButtonElement>(null);
   const showError = useCallback((text: string) => setMessage(text), []);
@@ -56,7 +58,7 @@ export function AlertProvider({ children }: { children: React.ReactNode }) {
             className="w-full max-w-sm space-y-3 rounded-lg border border-gray-600 bg-gray-900 p-5 text-gray-100 shadow-xl"
           >
             <h2 id="alert-title" className="text-lg font-semibold">
-              Something needs your attention
+              {t('alert.title')}
             </h2>
             <p id="alert-message" className="text-sm text-gray-300">
               {message}
@@ -67,7 +69,7 @@ export function AlertProvider({ children }: { children: React.ReactNode }) {
               onClick={() => setMessage(null)}
               className="w-full rounded bg-blue-600 px-3 py-2 text-sm font-medium text-white"
             >
-              OK
+              {t('alert.ok')}
             </button>
           </div>
         </div>

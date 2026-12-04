@@ -1,17 +1,18 @@
 import { ShippingForm } from '@/components/PanelControls';
 import { getOwnStore } from '@/lib/panel';
+import { getT } from '@/lib/i18n/server';
 
-export const metadata = { title: 'Shipping | Seller panel | Orbit' };
+export async function generateMetadata() {
+  return { title: (await getT())('meta.shipping-seller-panel-orbit') };
+}
 
 export default async function PanelShippingPage() {
-  const store = await getOwnStore();
+  const [store, t] = await Promise.all([getOwnStore(), getT()]);
   return (
     <div className="space-y-4">
-      <h1 className="text-2xl font-bold">Shipping</h1>
+      <h1 className="text-2xl font-bold">{t('panel.shipping.title')}</h1>
       <p className="text-sm text-gray-400">
-        Customers see the shipping fee at checkout, and can choose pickup when
-        you allow it. The fee is added to the total of the order. The delivery
-        days below are the window the customer is promised at checkout.
+        {t('panel.shipping.intro')}
       </p>
       {store ? (
         <ShippingForm
@@ -27,7 +28,7 @@ export default async function PanelShippingPage() {
         />
       ) : (
         <p role="alert" className="text-red-400">
-          Your store could not be loaded. Try again in a moment.
+          {t('panel.storeLoadError')}
         </p>
       )}
     </div>

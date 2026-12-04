@@ -5,7 +5,7 @@ import { AlertProvider } from '@/components/AlertProvider';
 import { I18nProvider } from '@/components/I18nProvider';
 import { SimulatedBanner } from '@/components/SimulatedBanner';
 import { messagesFor } from '@/lib/i18n/catalog';
-import { getLocale, getTheme } from '@/lib/i18n/server';
+import { getLocale, getT, getTheme } from '@/lib/i18n/server';
 
 const geistSans = Geist({
   variable: '--font-geist-sans',
@@ -17,10 +17,13 @@ const geistMono = Geist_Mono({
   subsets: ['latin'],
 });
 
-export const metadata: Metadata = {
-  title: 'Orbit Supply Co.',
-  description: 'A simulated store: invented products, test payments.',
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getT();
+  return {
+    title: t('meta.siteTitle'),
+    description: t('meta.siteDescription'),
+  };
+}
 
 export default async function RootLayout({
   children,

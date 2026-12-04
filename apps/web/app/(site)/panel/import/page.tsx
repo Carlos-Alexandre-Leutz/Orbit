@@ -1,20 +1,23 @@
 import { ProductImport } from '@/components/ProductImport';
+import { getT } from '@/lib/i18n/server';
 
-export const metadata = { title: 'Import products | Orbit' };
+export async function generateMetadata() {
+  return { title: (await getT())('meta.import-products-orbit') };
+}
 
-export default function ImportPage() {
+export default async function ImportPage() {
+  const t = await getT();
   return (
     <div className="space-y-4">
-      <h1 className="text-2xl font-bold">Import products</h1>
+      <h1 className="text-2xl font-bold">{t('panel.import.title')}</h1>
       <p className="text-sm text-gray-400">
-        Bring products from a spreadsheet. Export it as CSV (comma or
-        semicolon), with a header line. The columns it knows: <code>sku</code>,{' '}
+        {t('panel.import.intro1')} <code>sku</code>,{' '}
         <code>name</code>, <code>description</code>, <code>price</code>,{' '}
-        <code>stock</code> and <code>category</code> (or their names in
-        Portuguese: <code>codigo</code>, <code>nome</code>,{' '}
-        <code>descricao</code>, <code>preco</code>, <code>estoque</code>,{' '}
-        <code>categoria</code>). A category that does not exist is created.
-        Check the file first: nothing is written until you import.
+        <code>stock</code> {t('panel.import.and')} <code>category</code>{' '}
+        {t('panel.import.intro2')} <code>codigo</code>,{' '}
+        <code>nome</code>, <code>descricao</code>, <code>preco</code>,{' '}
+        <code>estoque</code>, <code>categoria</code>).{' '}
+        {t('panel.import.intro3')}
       </p>
       <ProductImport />
     </div>

@@ -2,6 +2,12 @@ export const LOCALES = ['en', 'pt-BR'] as const;
 export type Locale = (typeof LOCALES)[number];
 export const DEFAULT_LOCALE: Locale = 'en';
 
+/** The locale code `Intl` and `toLocaleString` take for each language of the site. */
+export const INTL_LOCALES: Record<Locale, string> = {
+  en: 'en-US',
+  'pt-BR': 'pt-BR',
+};
+
 export const THEMES = ['light', 'dark'] as const;
 export type Theme = (typeof THEMES)[number];
 export const DEFAULT_THEME: Theme = 'light';

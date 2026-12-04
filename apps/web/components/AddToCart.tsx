@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { quantityChoices } from '@/lib/cart-shared';
+import { useT } from './I18nProvider';
 
 export function AddToCart({
   store,
@@ -17,6 +18,7 @@ export function AddToCart({
   signedIn: boolean;
 }) {
   const router = useRouter();
+  const t = useT();
   const choices = quantityChoices(stock);
   const [quantity, setQuantity] = useState(1);
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(
@@ -26,7 +28,7 @@ export function AddToCart({
 
   if (stock <= 0)
     return (
-      <p className="text-sm text-gray-400">This product is out of stock.</p>
+      <p className="text-sm text-gray-400">{t('cart.outOfStock')}</p>
     );
   if (!signedIn) {
     return (
@@ -34,7 +36,7 @@ export function AddToCart({
         href={`/login?next=${encodeURIComponent(`/${store}/products/${productId}`)}`}
         className="inline-block rounded bg-blue-600 px-4 py-2 text-white hover:bg-blue-700"
       >
-        Sign in to buy
+        {t('cart.signInToBuy')}
       </Link>
     );
   }
@@ -52,7 +54,7 @@ export function AddToCart({
         },
       );
       if (response.ok) {
-        setMessage({ ok: true, text: 'Added to your cart.' });
+        setMessage({ ok: true, text: t('cart.added') });
         router.refresh();
       } else {
         const data = (await response.json().catch(() => null)) as {
@@ -60,13 +62,13 @@ export function AddToCart({
         } | null;
         setMessage({
           ok: false,
-          text: data?.message ?? 'Could not add it. Try again.',
+          text: data?.message ?? t('cart.addFailed'),
         });
       }
     } catch {
       setMessage({
         ok: false,
-        text: 'The server is not reachable. Try again.',
+        text: t('common.error.unreachable'),
       });
     }
     setBusy(false);
@@ -76,7 +78,7 @@ export function AddToCart({
     <div className="space-y-2">
       <div className="flex items-center gap-3">
         <label className="text-sm">
-          Quantity{' '}
+          {t('cart.quantity')}{' '}
           <select
             value={quantity}
             onChange={(e) => setQuantity(Number(e.target.value))}
@@ -95,7 +97,7 @@ export function AddToCart({
           disabled={busy}
           className="rounded bg-green-600 px-4 py-2 text-white hover:bg-green-700 disabled:opacity-60"
         >
-          {busy ? 'Adding...' : 'Add to cart'}
+          {busy ? t('cart.adding') : t('cart.add')}
         </button>
       </div>
       {message && (
@@ -108,7 +110,7 @@ export function AddToCart({
           {message.text}{' '}
           {message.ok && (
             <Link href={`/${store}/cart`} className="underline">
-              View cart
+              {t('cart.view')}
             </Link>
           )}
         </p>

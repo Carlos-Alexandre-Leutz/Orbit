@@ -6,6 +6,7 @@ import {
   sessionCookieOptions,
   tokenMaxAge,
 } from '@/lib/session';
+import { getT } from '@/lib/i18n/server';
 
 /**
  * The account names its store. The answer carries a new session, because naming a store makes the account a
@@ -17,7 +18,10 @@ export async function POST(request: Request) {
     unknown
   > | null;
   if (!body) {
-    return NextResponse.json({ message: 'Invalid request' }, { status: 400 });
+    return NextResponse.json(
+      { message: (await getT())('common.error.invalidRequest') },
+      { status: 400 },
+    );
   }
   const result = await bffRequest<{
     accessToken: string;

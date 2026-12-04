@@ -2,6 +2,7 @@
 
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
+import { useT } from './I18nProvider';
 
 /** What the admin does about one store. The API records who did it and when. */
 export function AdminStoreActions({
@@ -14,6 +15,7 @@ export function AdminStoreActions({
   suspended: boolean;
 }) {
   const router = useRouter();
+  const t = useT();
   const [busy, setBusy] = useState(false);
   const [months, setMonths] = useState(1);
   const [note, setNote] = useState('');
@@ -46,10 +48,10 @@ export function AdminStoreActions({
         const text = Array.isArray(data?.message)
           ? data.message.join(', ')
           : data?.message;
-        setMessage({ ok: false, text: text ?? 'Something went wrong.' });
+        setMessage({ ok: false, text: text ?? t('common.error.short') });
       }
     } catch {
-      setMessage({ ok: false, text: 'The server is not reachable.' });
+      setMessage({ ok: false, text: t('common.error.unreachableShort') });
     }
     setBusy(false);
   }
@@ -64,17 +66,16 @@ export function AdminStoreActions({
           void send(
             'record-payment',
             { months, note },
-            'Payment recorded.',
+            t('admin.actions.recorded'),
           );
         }}
       >
-        <h2 className="font-semibold">Record a payment</h2>
+        <h2 className="font-semibold">{t('admin.actions.recordTitle')}</h2>
         <p className="text-sm text-gray-400">
-          The seller paid you outside Orbit. This only records it and moves the
-          date; it does not charge anything.
+          {t('admin.actions.recordInfo')}
         </p>
         <label className="block space-y-1 text-sm">
-          Months paid
+          {t('admin.actions.months')}
           <input
             type="number"
             min={1}
@@ -85,13 +86,13 @@ export function AdminStoreActions({
           />
         </label>
         <label className="block space-y-1 text-sm">
-          Note (optional)
+          {t('admin.actions.note')}
           <input
             className={field}
             value={note}
             onChange={(e) => setNote(e.target.value)}
             maxLength={200}
-            placeholder="Pix on the 16th"
+            placeholder={t('admin.actions.notePlaceholder')}
           />
         </label>
         <button
@@ -99,20 +100,20 @@ export function AdminStoreActions({
           disabled={busy}
           className="rounded bg-blue-600 px-4 py-2 font-semibold text-white hover:bg-blue-700 disabled:opacity-60"
         >
-          Record payment
+          {t('admin.actions.record')}
         </button>
       </form>
 
       {suspended ? (
         <div className="max-w-md space-y-3 rounded-lg border border-gray-700 p-4">
-          <h2 className="font-semibold">This store is suspended</h2>
+          <h2 className="font-semibold">{t('admin.actions.suspendedTitle')}</h2>
           <button
             type="button"
             disabled={busy}
-            onClick={() => void send('reactivate', {}, 'Store reactivated.')}
+            onClick={() => void send('reactivate', {}, t('admin.actions.reactivated'))}
             className="rounded bg-green-700 px-4 py-2 font-semibold text-white hover:bg-green-800 disabled:opacity-60"
           >
-            Reactivate the store
+            {t('admin.actions.reactivate')}
           </button>
         </div>
       ) : (
@@ -121,21 +122,18 @@ export function AdminStoreActions({
           onSubmit={(event) => {
             event.preventDefault();
             if (
-              window.confirm(
-                'Suspend this store? It disappears from the storefront and takes no new payments.',
-              )
+              window.confirm(t('admin.actions.suspendConfirm'))
             ) {
-              void send('suspend', { reason }, 'Store suspended.');
+              void send('suspend', { reason }, t('admin.actions.suspended'));
             }
           }}
         >
-          <h2 className="font-semibold">Suspend the store</h2>
+          <h2 className="font-semibold">{t('admin.actions.suspendTitle')}</h2>
           <p className="text-sm text-gray-400">
-            The store closes for buyers and takes no new payments. Nothing is
-            deleted, and you can reactivate it.
+            {t('admin.actions.suspendInfo')}
           </p>
           <label className="block space-y-1 text-sm">
-            Reason (kept in the record)
+            {t('admin.actions.reason')}
             <input
               className={field}
               value={reason}
@@ -150,7 +148,7 @@ export function AdminStoreActions({
             disabled={busy}
             className="rounded bg-red-700 px-4 py-2 font-semibold text-white hover:bg-red-800 disabled:opacity-60"
           >
-            Suspend
+            {t('admin.actions.suspend')}
           </button>
         </form>
       )}
