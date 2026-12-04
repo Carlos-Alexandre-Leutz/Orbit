@@ -10,8 +10,8 @@ O Orbit tem dois públicos: o inglês é para o currículo (recrutadores) e o po
 
 - Os textos de tela ficam em `apps/web/messages/en.json` e `apps/web/messages/pt-BR.json`, com a **mesma chave** nos dois (chaves em inglês, planas, como `menu.cartCount`). O inglês é a fonte: uma chave que falta em outro idioma cai no inglês.
 - No servidor, `getT()` devolve o tradutor do idioma da pessoa; no cliente, `useT()` (o `I18nProvider` do layout raiz leva as mensagens). Os `{placeholders}` são trocados por `format`.
-- O idioma vem do cookie `orbit-locale`; sem cookie, do `Accept-Language` do navegador (qualquer `pt` vira `pt-BR`; o resto, inglês). O tema vem do cookie `orbit-theme` (padrão: claro). Os dois cookies valem para quem não tem conta, duram um ano e são gravados pelo `PreferencesControls`.
-- O tema vai no atributo `data-theme` do `<html>`, escrito pelo servidor, então a página já chega no tema certo, sem piscar. O claro usa a escala de cinzas invertida que a vitrine já usava; o escuro é a escala do Tailwind. A vitrine agora segue o tema da pessoa.
+- O idioma vem do cookie `orbit-locale`; sem cookie, do `Accept-Language` do navegador (qualquer `pt` vira `pt-BR`; o resto, inglês). O tema vem de um cookie por área (padrão: escuro no Orbit e claro nas lojas, desde o [PBI-80](PBI-80.md)). Os dois cookies valem para quem não tem conta, duram um ano e são gravados pelo `PreferencesControls`.
+- O tema vai no atributo `data-theme` do contêiner de cada área (desde o PBI-80; antes ia no `<html>`), escrito pelo servidor, então a página já chega no tema certo, sem piscar. O claro usa a escala de cinzas invertida que a vitrine já usava; o escuro é a escala do Tailwind. A vitrine agora segue o tema da pessoa.
 - Um teste (`lib/i18n/i18n.test.ts`) exige as mesmas chaves e os mesmos `{placeholders}` nos dois arquivos e que nenhuma mensagem fique vazia.
 
 ## Tarefas

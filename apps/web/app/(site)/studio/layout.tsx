@@ -18,17 +18,17 @@ export default async function AdminLayout({
   const t = await getT();
   return (
     <div className="mx-auto w-full max-w-6xl flex-1 space-y-6 px-4 py-8">
-      <nav className="flex gap-4 border-b border-gray-700 pb-3 text-sm">
-        <Link href={`/${base}`} className="font-semibold hover:underline">
+      <nav className="orbit-card flex flex-wrap gap-1 p-2 text-sm">
+        <Link href={`/${base}`} className="orbit-navlink font-semibold">
           {t('admin.nav.admin')}
         </Link>
-        <Link href={`/${base}`} className="hover:underline">
+        <Link href={`/${base}`} className="orbit-navlink">
           {t('admin.nav.clients')}
         </Link>
-        <Link href={`/${base}/audit`} className="hover:underline">
+        <Link href={`/${base}/audit`} className="orbit-navlink">
           {t('admin.nav.audit')}
         </Link>
-        <Link href={`/${base}/logs`} className="hover:underline">
+        <Link href={`/${base}/logs`} className="orbit-navlink">
           {t('admin.nav.logs')}
         </Link>
       </nav>

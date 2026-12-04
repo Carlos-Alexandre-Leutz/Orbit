@@ -62,8 +62,8 @@ export default async function PanelLayout({
           .
         </p>
       )}
-      <aside className="md:w-52 md:shrink-0">
-        <p className="mb-3 text-sm text-gray-400">
+      <aside className="orbit-card self-start p-3 md:w-56 md:shrink-0">
+        <p className="mb-3 truncate px-2 text-xs font-semibold uppercase tracking-wider text-gray-400">
           {user.store?.name ?? t('panel.yourStore')}
         </p>
         <nav
@@ -74,7 +74,7 @@ export default async function PanelLayout({
             <Link
               key={link.href}
               href={link.href}
-              className="rounded px-2 py-1 text-sm hover:bg-gray-800"
+              className="orbit-navlink"
             >
               {t(link.label)}
             </Link>
@@ -82,7 +82,7 @@ export default async function PanelLayout({
           {user.store && (
             <Link
               href={`/${user.store.slug}`}
-              className="rounded px-2 py-1 text-sm text-blue-400 hover:bg-gray-800"
+              className="orbit-navlink text-blue-400"
             >
               {t('panel.nav.viewStore')}
             </Link>

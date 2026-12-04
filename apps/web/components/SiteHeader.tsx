@@ -13,7 +13,7 @@ export async function SiteHeader({ storeSlug }: { storeSlug?: string }) {
   const [user, t, theme] = await Promise.all([
     getCurrentUser(),
     getT(),
-    getTheme(),
+    getTheme(storeSlug ? 'store' : 'site'),
   ]);
   const store = storeSlug ? await getStore(storeSlug) : null;
   const cart =
@@ -21,7 +21,11 @@ export async function SiteHeader({ storeSlug }: { storeSlug?: string }) {
       ? await getCart(store.slug)
       : null;
   return (
-    <header className="border-b border-gray-700">
+    <header
+      className={
+        store ? 'border-b border-gray-700' : 'orbit-header orbit-font'
+      }
+    >
       <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3">
         <div className="flex items-center gap-6">
           {store ? (
@@ -40,7 +44,8 @@ export async function SiteHeader({ storeSlug }: { storeSlug?: string }) {
               {store.name}
             </Link>
           ) : (
-            <Link href="/" className="text-lg font-bold">
+            <Link href="/" className="flex items-center gap-2 text-lg font-bold">
+              <span aria-hidden className="orbit-logo-mark" />
               Orbit
             </Link>
           )}
@@ -61,7 +66,10 @@ export async function SiteHeader({ storeSlug }: { storeSlug?: string }) {
           </nav>
         </div>
         <div className="flex items-center gap-3 text-sm">
-          <PreferencesControls initialTheme={theme} />
+          <PreferencesControls
+            initialTheme={theme}
+            area={storeSlug ? 'store' : 'site'}
+          />
           {user ? (
             <>
               <span>
@@ -80,7 +88,11 @@ export async function SiteHeader({ storeSlug }: { storeSlug?: string }) {
               </Link>
               <Link
                 href={store ? `/${store.slug}/register` : '/sell'}
-                className="rounded bg-blue-600 px-3 py-1 text-white hover:bg-blue-700"
+                className={
+                  store
+                    ? 'rounded bg-blue-600 px-3 py-1 text-white hover:bg-blue-700'
+                    : 'orbit-btn orbit-btn-primary !px-4 !py-1.5'
+                }
               >
                 {store ? t('auth.signUp') : t('auth.createAccount')}
               </Link>

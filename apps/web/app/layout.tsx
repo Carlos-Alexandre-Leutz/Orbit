@@ -5,7 +5,7 @@ import { AlertProvider } from '@/components/AlertProvider';
 import { I18nProvider } from '@/components/I18nProvider';
 import { SimulatedBanner } from '@/components/SimulatedBanner';
 import { messagesFor } from '@/lib/i18n/catalog';
-import { getLocale, getT, getTheme } from '@/lib/i18n/server';
+import { getLocale, getT } from '@/lib/i18n/server';
 
 const geistSans = Geist({
   variable: '--font-geist-sans',
@@ -30,11 +30,10 @@ export default async function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  const [locale, theme] = await Promise.all([getLocale(), getTheme()]);
+  const locale = await getLocale();
   return (
     <html
       lang={locale}
-      data-theme={theme}
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col">

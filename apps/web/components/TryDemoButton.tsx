@@ -125,7 +125,7 @@ export function TryDemoButton() {
         type="button"
         onClick={start}
         disabled={busy}
-        className="rounded border border-gray-500 px-6 py-3 font-semibold hover:bg-gray-800 disabled:opacity-50"
+        className="orbit-btn orbit-btn-ghost disabled:opacity-50"
       >
         {busy ? t('demo.preparing') : t('demo.try')}
       </button>

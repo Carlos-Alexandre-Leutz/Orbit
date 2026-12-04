@@ -6,7 +6,7 @@ import { StoreChat } from '@/components/StoreChat';
 import { StoreHeader } from '@/components/StoreHeader';
 import { StoreFooter } from '@/components/StoreFooter';
 import { getCurrentUser } from '@/lib/auth';
-import { getT } from '@/lib/i18n/server';
+import { getT, getTheme } from '@/lib/i18n/server';
 import { onColor, safeColor } from '@/lib/images';
 import { getStore } from '@/lib/stores';
 import { templateOf } from '@/lib/templates';
@@ -16,6 +16,7 @@ import { templateOf } from '@/lib/templates';
  * between page changes: here it is made again when the store in the address changes, so the menu never
  * shows the previous store. The store's main color is set here as a CSS variable for everything under it.
  */
+// The theme of a store is set on its own wrapper below.
 export default async function StoreLayout({
   children,
   params,
@@ -30,13 +31,18 @@ export default async function StoreLayout({
     '--store-color': color,
     '--store-on-color': onColor(color),
   } as CSSProperties;
-  const [user, t] = await Promise.all([getCurrentUser(), getT()]);
+  const [user, t, theme] = await Promise.all([
+    getCurrentUser(),
+    getT(),
+    getTheme('store'),
+  ]);
   const isOwner = user?.role === 'SELLER' && user.store?.slug === slug;
   const draft = store?.published === false;
   const suspended = store?.suspended === true && user?.role !== 'ADMIN';
   return (
     <div
       className="store-theme flex flex-1 flex-col bg-background text-foreground"
+      data-theme={theme}
       data-template={templateOf(store?.template)}
       style={style}
     >
