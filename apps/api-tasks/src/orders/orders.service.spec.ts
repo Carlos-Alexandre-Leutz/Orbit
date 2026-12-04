@@ -63,6 +63,7 @@ describe('OrdersService', () => {
     prisma.user.findUnique.mockResolvedValue({
       email: 'ana@example.com',
       isAnonymous: false,
+      language: 'pt-BR',
     });
     mail.sendOrderConfirmation.mockResolvedValue(undefined);
     tx.store.findUniqueOrThrow.mockResolvedValue({
@@ -345,6 +346,7 @@ describe('OrdersService', () => {
       expect(mail.sendOrderConfirmation).toHaveBeenCalledWith(
         'ana@example.com',
         expect.objectContaining({ id: order.id }),
+        'pt-BR',
       );
     });
 

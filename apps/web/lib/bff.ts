@@ -1,4 +1,5 @@
 import { bffUrl } from './config';
+import { getLocale } from './i18n/server';
 
 export interface BffResult<T = unknown> {
   status: number;
@@ -31,6 +32,14 @@ export async function bffRequest<T = unknown>(
   const headers: Record<string, string> = { ...options.headers };
   if (options.body !== undefined) headers['Content-Type'] = 'application/json';
   if (options.token) headers.Authorization = `Bearer ${options.token}`;
+  // The language of the visitor, so the API answers and writes e-mails in it. Outside a request (a test) there is none.
+  if (!headers['Accept-Language']) {
+    try {
+      headers['Accept-Language'] = await getLocale();
+    } catch {
+      // No request to read it from.
+    }
+  }
   try {
     const init: RequestInit = {
       method: options.method ?? 'GET',

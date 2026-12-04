@@ -46,6 +46,11 @@ export class RegisterDto {
   @MaxLength(60)
   joinStore?: string;
 
+  // The language of the person; when left out, the language of the request is used.
+  @IsOptional()
+  @IsIn(['en', 'pt-BR'])
+  language?: 'en' | 'pt-BR';
+
   // Consent to marketing from that store only; never assumed.
   @IsOptional()
   @IsBoolean()

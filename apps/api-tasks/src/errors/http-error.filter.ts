@@ -7,6 +7,8 @@ import {
   Logger,
 } from '@nestjs/common';
 import type { Response } from 'express';
+import { currentLanguage, type Language } from '../i18n/language';
+import { translateValidationMessage } from '../i18n/validation-messages';
 
 /** A stable name for each status, for an error that did not choose its own code. */
 const CODE_OF_STATUS: Record<number, string> = {
@@ -38,7 +40,10 @@ export function codeOfStatus(status: number): string {
 }
 
 /** One shape for every error: `statusCode`, a stable `code` and a safe `message`. Extra fields a service added stay. */
-export function toErrorBody(exception: unknown): ApiErrorBody {
+export function toErrorBody(
+  exception: unknown,
+  language: Language = 'en',
+): ApiErrorBody {
   if (!(exception instanceof HttpException)) {
     return {
       statusCode: HttpStatus.INTERNAL_SERVER_ERROR,
@@ -66,8 +71,9 @@ export function toErrorBody(exception: unknown): ApiErrorBody {
     ...extra,
     statusCode,
     code: typeof code === 'string' ? code : codeOfStatus(statusCode),
+    // A list is the validation of the input: its messages follow the language of the request.
     message: Array.isArray(message)
-      ? message.join('; ')
+      ? message.map((m) => translateValidationMessage(m, language)).join('; ')
       : (message ?? exception.message),
   };
 }
@@ -81,7 +87,7 @@ export class HttpErrorFilter implements ExceptionFilter {
   private readonly logger = new Logger(HttpErrorFilter.name);
 
   catch(exception: unknown, host: ArgumentsHost) {
-    const body = toErrorBody(exception);
+    const body = toErrorBody(exception, currentLanguage());
     if (!(exception instanceof HttpException)) {
       this.logger.error(
         exception instanceof Error ? exception.stack : String(exception),
