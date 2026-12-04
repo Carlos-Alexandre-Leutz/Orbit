@@ -2,6 +2,7 @@ import { HttpException, HttpStatus } from '@nestjs/common';
 import { HttpService } from '@nestjs/axios';
 import { firstValueFrom } from 'rxjs';
 import { currentCorrelationId } from './correlation';
+import { currentAcceptLanguage } from './language';
 
 interface UpstreamError {
   response?: {
@@ -41,9 +42,11 @@ export async function callStoreApi(
 ): Promise<unknown> {
   const url = `${process.env.TASKS_API_URL}${path}`;
   const correlationId = currentCorrelationId();
+  const acceptLanguage = currentAcceptLanguage();
   const config = {
     headers: {
       ...(correlationId ? { 'X-Correlation-Id': correlationId } : {}),
+      ...(acceptLanguage ? { 'Accept-Language': acceptLanguage } : {}),
       ...(options.authorization
         ? { Authorization: options.authorization }
         : {}),

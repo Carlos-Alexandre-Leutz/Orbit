@@ -1,3 +1,4 @@
+import { runWithLanguage } from '../i18n/language';
 import {
   BadRequestException,
   ConflictException,
@@ -19,6 +20,7 @@ function makeUser(overrides: Record<string, unknown> = {}) {
     password: bcrypt.hashSync('correct-password', 4),
     role: 'CUSTOMER',
     isAnonymous: false,
+    language: 'en',
     expiresAt: null,
     passwordResetToken: 'secret-reset-token',
     passwordResetExpires: new Date(),
@@ -329,6 +331,24 @@ describe('AuthService', () => {
   });
 
   describe('login', () => {
+    it('saves the language of the device that signs in', async () => {
+      users.set('ana@example.com', makeUser());
+      const update = jest.fn(({ data }) =>
+        Promise.resolve(makeUser({ language: data.language })),
+      );
+      Object.assign(prisma.user, { update });
+      await runWithLanguage('pt-BR', () =>
+        service.login({
+          email: 'ana@example.com',
+          password: 'correct-password',
+        }),
+      );
+      expect(update).toHaveBeenCalledWith({
+        where: { id: 'u1' },
+        data: { language: 'pt-BR' },
+      });
+    });
+
     it('returns a session for the right password', async () => {
       users.set('ana@example.com', makeUser({ role: 'SELLER' }));
       const session = await service.login({
