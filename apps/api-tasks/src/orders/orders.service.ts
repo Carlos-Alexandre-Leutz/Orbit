@@ -39,6 +39,15 @@ function refuse(code: string, message: string, extra: object = {}) {
 /** How many delivery addresses an account keeps; a new one pushes the oldest out. */
 const MAX_SAVED_ADDRESSES = 5;
 
+/** One product and how many of it, for an order that does not come from the cart. */
+export interface BuyNowItem {
+  productId: string;
+  quantity: number;
+}
+
+/** Where the lines of an order come from: a cart (emptied afterwards) or one product (the cart is left alone). */
+type OrderSource = { cartId: string } | { item: BuyNowItem };
+
 @Injectable()
 export class OrdersService {
   private readonly logger = new Logger(OrdersService.name);
@@ -77,11 +86,57 @@ export class OrdersService {
     if (!cart) {
       throw refuse('EMPTY_CART', 'O carrinho está vazio');
     }
+    return this.placeAndPresent(
+      userId,
+      storeId,
+      { cartId: cart.id },
+      idempotencyKey,
+      delivery,
+      address,
+    );
+  }
+
+  /**
+   * "Buy now": an order for this one product, made without the cart. The cart is neither read nor changed,
+   * so what was in it stays there. The price, stock and delivery rules are the same as for the cart.
+   */
+  async createBuyNow(
+    userId: string,
+    storeId: string,
+    item: BuyNowItem,
+    idempotencyKey?: string,
+    delivery: DeliveryMethod = 'SHIPPING',
+    address?: ShippingAddressDto,
+  ) {
+    if (idempotencyKey) {
+      const existing = await this.findByKey(userId, idempotencyKey);
+      if (existing) {
+        return presentOrder(existing);
+      }
+    }
+    return this.placeAndPresent(
+      userId,
+      storeId,
+      { item },
+      idempotencyKey,
+      delivery,
+      address,
+    );
+  }
+
+  private async placeAndPresent(
+    userId: string,
+    storeId: string,
+    source: OrderSource,
+    idempotencyKey: string | undefined,
+    delivery: DeliveryMethod,
+    address?: ShippingAddressDto,
+  ) {
     try {
       const { order, created } = await this.placeOrder(
         userId,
         storeId,
-        cart.id,
+        source,
         idempotencyKey,
         delivery,
         address,
@@ -226,13 +281,16 @@ export class OrdersService {
   private async placeOrder(
     userId: string,
     storeId: string,
-    cartId: string,
+    source: OrderSource,
     idempotencyKey?: string,
     delivery: DeliveryMethod = 'SHIPPING',
     address?: ShippingAddressDto,
   ) {
     return this.prisma.$transaction(async (tx) => {
-      await tx.$queryRaw`SELECT id FROM "Cart" WHERE id = ${cartId} FOR UPDATE`;
+      // The cart is locked, so two orders from it cannot both take its items; a buy now has no cart to lock.
+      if ('cartId' in source) {
+        await tx.$queryRaw`SELECT id FROM "Cart" WHERE id = ${source.cartId} FOR UPDATE`;
+      }
       if (idempotencyKey) {
         const existing = await tx.order.findUnique({
           where: { userId_idempotencyKey: { userId, idempotencyKey } },
@@ -243,11 +301,14 @@ export class OrdersService {
         }
       }
       // Products are locked in a fixed order, so two orders that share products cannot deadlock.
-      const lines = await tx.cartItem.findMany({
-        where: { cartId },
-        include: { product: true },
-        orderBy: { productId: 'asc' },
-      });
+      const lines =
+        'cartId' in source
+          ? await tx.cartItem.findMany({
+              where: { cartId: source.cartId },
+              include: { product: true },
+              orderBy: { productId: 'asc' },
+            })
+          : await this.buyNowLines(tx, storeId, source.item);
       if (lines.length === 0) {
         throw refuse('EMPTY_CART', 'O carrinho está vazio');
       }
@@ -342,9 +403,28 @@ export class OrdersService {
         },
         include: WITH_ITEMS,
       });
-      await tx.cartItem.deleteMany({ where: { cartId } });
+      if ('cartId' in source) {
+        await tx.cartItem.deleteMany({ where: { cartId: source.cartId } });
+      }
       return { order: created, created: true };
     });
+  }
+
+  /** The one line of a buy now. A product of another store, or one that is gone, is "not available". */
+  private async buyNowLines(
+    tx: Prisma.TransactionClient,
+    storeId: string,
+    item: BuyNowItem,
+  ) {
+    const product = await tx.product.findFirst({
+      where: { id: item.productId, storeId },
+    });
+    if (!product) {
+      throw refuse('UNAVAILABLE', 'Este produto não está mais à venda', {
+        productId: item.productId,
+      });
+    }
+    return [{ product, quantity: item.quantity }];
   }
 
   /** My orders, newest first; with a store, only the ones placed in that store. */

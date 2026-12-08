@@ -95,9 +95,9 @@ export class OrdersController {
 
   @Post()
   @ApiOperation({
-    summary: 'Place an order from my cart',
+    summary: 'Place an order from my cart, or only one product (buyNow)',
     description:
-      'Send an Idempotency-Key header (8 to 128 letters, digits, - or _): a retry with the same key returns the same order instead of a second one.',
+      'With `buyNow` ({ productId, quantity }) in the body only that product is ordered and the cart is left as it is. Send an Idempotency-Key header (8 to 128 letters, digits, - or _): a retry with the same key returns the same order instead of a second one.',
   })
   @ApiQuery({ name: 'store', description: 'The link of the store' })
   @ApiQuery({
@@ -116,7 +116,11 @@ export class OrdersController {
     @Headers('authorization') authorization?: string,
     @Headers('idempotency-key') idempotencyKey?: string,
     @Query('delivery') delivery?: string,
-    @Body() body?: { shippingAddress?: Record<string, string> },
+    @Body()
+    body?: {
+      shippingAddress?: Record<string, string>;
+      buyNow?: { productId: string; quantity: number };
+    },
   ) {
     return callStoreApi(this.http, 'post', '/orders', {
       authorization,

@@ -1,10 +1,14 @@
 import { Type } from 'class-transformer';
 import {
+  IsInt,
   IsOptional,
   IsString,
   IsUrl,
+  IsUUID,
   Matches,
+  Max,
   MaxLength,
+  Min,
   MinLength,
   ValidateIf,
   ValidateNested,
@@ -55,7 +59,24 @@ export class ShippingAddressDto {
   state: string;
 }
 
+/** "Buy now": the one product to order instead of the cart, and how many of it. */
+export class BuyNowDto {
+  @IsUUID()
+  productId: string;
+
+  @IsInt()
+  @Min(1)
+  @Max(99)
+  quantity: number;
+}
+
 export class PlaceOrderDto {
+  /** When set, only this product is ordered and the cart is not touched. */
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => BuyNowDto)
+  buyNow?: BuyNowDto;
+
   /** Required for a shipped order, ignored for a pickup. */
   @IsOptional()
   @ValidateNested()

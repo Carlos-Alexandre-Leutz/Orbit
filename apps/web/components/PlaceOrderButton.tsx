@@ -59,12 +59,15 @@ export function PlaceOrderButton({
   itemsCents,
   rules,
   savedAddresses = [],
+  buyNow,
 }: {
   store: string;
   itemsCents: number;
   rules: ShippingRules;
   /** The addresses the customer used before, the latest first. */
   savedAddresses?: SavedAddress[];
+  /** When set, only this product is ordered and the cart is left as it is. */
+  buyNow?: { productId: string; quantity: number };
 }) {
   const router = useRouter();
   const { locale, t } = useI18n();
@@ -111,16 +114,17 @@ export function PlaceOrderButton({
             'Content-Type': 'application/json',
             'Idempotency-Key': key.current,
           },
-          body: JSON.stringify(
-            delivery === 'SHIPPING'
+          body: JSON.stringify({
+            ...(buyNow ? { buyNow } : {}),
+            ...(delivery === 'SHIPPING'
               ? {
                   shippingAddress: {
                     ...toSend,
                     complement: toSend.complement.trim() || undefined,
                   },
                 }
-              : {},
-          ),
+              : {}),
+          }),
         },
       );
       const data = (await response.json().catch(() => null)) as {
