@@ -65,6 +65,25 @@ export class CatalogController {
     });
   }
 
+  @Get('products/mine')
+  @ApiBearerAuth()
+  @ApiOperation({
+    summary: "List the seller's own products, drafts included (seller)",
+  })
+  @ApiResponse({ status: 200, type: ProductPageDto })
+  @ApiResponse({ status: 401, description: 'No session' })
+  @ApiResponse({ status: 403, description: 'Not a seller' })
+  mine(
+    @Query() query: Record<string, unknown>,
+    @Headers('authorization') authorization?: string,
+  ) {
+    return callStoreApi(this.http, 'get', '/products/mine', {
+      query,
+      authorization,
+      fallback: 'Erro ao listar produtos',
+    });
+  }
+
   @Get('products/:id')
   @ApiOperation({ summary: 'Read one active product' })
   @ApiResponse({ status: 200, type: ProductDto })

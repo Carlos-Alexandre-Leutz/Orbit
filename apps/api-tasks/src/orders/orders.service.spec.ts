@@ -609,4 +609,28 @@ describe('OrdersService', () => {
       expect(tx.product.update).toHaveBeenCalledTimes(2);
     });
   });
+
+  describe('expiring unpaid orders', () => {
+    it('cancels each stale order as its own customer and skips one that cannot be cancelled', async () => {
+      const olderThan = new Date('2026-12-01T00:00:00Z');
+      prisma.order.findMany.mockResolvedValue([
+        { id: 'o1', userId: 'u1' },
+        { id: 'o2', userId: 'u2' },
+      ]);
+      const cancel = jest
+        .spyOn(service, 'cancel')
+        .mockRejectedValueOnce(new Error('the order changed'))
+        .mockResolvedValueOnce({} as never);
+
+      await expect(service.expireUnpaid(olderThan)).resolves.toBe(1);
+
+      expect(prisma.order.findMany.mock.calls[0][0].where).toEqual({
+        status: 'PENDING_PAYMENT',
+        createdAt: { lt: olderThan },
+      });
+      expect(cancel).toHaveBeenCalledWith('o1', { id: 'u1', role: 'CUSTOMER' });
+      expect(cancel).toHaveBeenCalledWith('o2', { id: 'u2', role: 'CUSTOMER' });
+      cancel.mockRestore();
+    });
+  });
 });
