@@ -12,9 +12,9 @@ describe('mixPicks', () => {
   });
 
   it('keeps going with one list when the other runs out', () => {
-    expect(mixPicks([], [product('f1'), product('f2')]).map((p) => p.id)).toEqual(
-      ['f1', 'f2'],
-    );
+    expect(
+      mixPicks([], [product('f1'), product('f2')]).map((p) => p.id),
+    ).toEqual(['f1', 'f2']);
     expect(mixPicks([product('s1')], []).map((p) => p.id)).toEqual(['s1']);
   });
 });
@@ -30,7 +30,11 @@ describe('picks for a shopper', () => {
     },
     orderItem: { findMany: jest.fn(), groupBy: jest.fn() },
     cartItem: { findMany: jest.fn() },
-    productView: { findMany: jest.fn(), findFirst: jest.fn(), create: jest.fn() },
+    productView: {
+      findMany: jest.fn(),
+      findFirst: jest.fn(),
+      create: jest.fn(),
+    },
   };
   const engine = { recommend: jest.fn() };
   const service = new ProductsService(
@@ -79,7 +83,14 @@ describe('picks for a shopper', () => {
           ];
         }
         if (args.select && where.active) {
-          return [{ id: 'x', categoryId: 'a', priceCents: 900, createdAt: new Date() }];
+          return [
+            {
+              id: 'x',
+              categoryId: 'a',
+              priceCents: 900,
+              createdAt: new Date(),
+            },
+          ];
         }
         return [];
       },
@@ -101,13 +112,13 @@ describe('picks for a shopper', () => {
     stubProducts();
     await service.list(home, 'u1');
     const input = engine.recommend.mock.calls[0][0];
-    expect(input.signals.map((s: { kind: string }) => s.kind).sort()).toEqual([
-      'cart',
-      'purchase',
-      'view',
-    ]);
+    expect(
+      (input.signals as { kind: string }[]).map((s) => s.kind).sort(),
+    ).toEqual(['cart', 'purchase', 'view']);
     expect(input.limit).toBe(10);
-    expect(prisma.orderItem.findMany.mock.calls[0][0].where.order).toMatchObject({
+    expect(
+      prisma.orderItem.findMany.mock.calls[0][0].where.order,
+    ).toMatchObject({
       userId: 'u1',
       storeId: 's1',
     });
@@ -150,7 +161,10 @@ describe('picks for a shopper', () => {
 
   it('adds nothing when the store turned the picks off, and keeps the seller picks', async () => {
     stubProducts();
-    prisma.store.findUnique.mockResolvedValue({ ...settings, forYouEnabled: false });
+    prisma.store.findUnique.mockResolvedValue({
+      ...settings,
+      forYouEnabled: false,
+    });
     const page = await service.list(home, 'u1');
     expect(engine.recommend).not.toHaveBeenCalled();
     expect(page.items.slice(0, 2).map((p) => p.id)).toEqual(['s1', 's2']);

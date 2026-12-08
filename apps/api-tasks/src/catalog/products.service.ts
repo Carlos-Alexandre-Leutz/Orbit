@@ -30,13 +30,19 @@ const PAID_STATUSES: OrderStatus[] = ['PAID', 'SHIPPED', 'DELIVERED'];
 export function mixPicks<T extends { id: string }>(a: T[], b: T[]): T[] {
   const out: T[] = [];
   const seen = new Set<string>();
-  for (let i = 0; i < Math.max(a.length, b.length); i++) {
-    for (const item of [a[i], b[i]]) {
-      if (item && !seen.has(item.id)) {
-        seen.add(item.id);
-        out.push(item);
-      }
+  const lists = [a, b];
+  const next = [0, 0];
+  let turn = 0;
+  while (next[0] < a.length || next[1] < b.length) {
+    const list = lists[turn];
+    while (next[turn] < list.length && seen.has(list[next[turn]].id))
+      next[turn]++;
+    if (next[turn] < list.length) {
+      const item = list[next[turn]++];
+      seen.add(item.id);
+      out.push(item);
     }
+    turn = 1 - turn;
   }
   return out;
 }
@@ -186,7 +192,10 @@ export class ProductsService {
     ];
     if (seen.length === 0) return [];
     const facts = await this.prisma.product.findMany({
-      where: { id: { in: [...new Set(seen.map((s) => s.productId))] }, storeId },
+      where: {
+        id: { in: [...new Set(seen.map((s) => s.productId))] },
+        storeId,
+      },
       select: { id: true, categoryId: true, priceCents: true },
     });
     const factsById = new Map(facts.map((f) => [f.id, f]));
@@ -209,7 +218,12 @@ export class ProductsService {
       select: { id: true, categoryId: true, priceCents: true, createdAt: true },
       take: 500,
     });
-    const ids = this.engine.recommend({ signals, candidates, now, limit: count });
+    const ids = this.engine.recommend({
+      signals,
+      candidates,
+      now,
+      limit: count,
+    });
     if (ids.length === 0) return [];
     const products = await this.prisma.product.findMany({
       where: { id: { in: ids } },
@@ -258,7 +272,7 @@ export class ProductsService {
   private async listWithLead(
     query: ListProductsDto,
     where: Prisma.ProductWhereInput,
-    lead: { id: string }[],
+    lead: Prisma.ProductGetPayload<{ include: typeof WITH_CATEGORY }>[],
     page: number,
     pageSize: number,
   ) {
