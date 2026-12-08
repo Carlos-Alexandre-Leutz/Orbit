@@ -515,6 +515,31 @@ export class OrdersService {
     return this.reload(order.id);
   }
 
+  /**
+   * Cancels the orders that waited for payment longer than `olderThan`, so their stock goes back to the shelf.
+   * Each one goes through `cancel` as its own customer, so the rules (and the stock) are the same as a
+   * customer cancelling by hand. An order that a late payment just moved to PAID is skipped; a payment that
+   * arrives after the cancellation is refunded by the webhook. Returns how many were cancelled.
+   */
+  async expireUnpaid(olderThan: Date, limit = 100): Promise<number> {
+    const stale = await this.prisma.order.findMany({
+      where: { status: 'PENDING_PAYMENT', createdAt: { lt: olderThan } },
+      select: { id: true, userId: true },
+      orderBy: { createdAt: 'asc' },
+      take: limit,
+    });
+    let cancelled = 0;
+    for (const order of stale) {
+      try {
+        await this.cancel(order.id, { id: order.userId, role: 'CUSTOMER' });
+        cancelled++;
+      } catch (error) {
+        this.logger.warn(`Order ${order.id} was not expired: ${String(error)}`);
+      }
+    }
+    return cancelled;
+  }
+
   /** The order is already cancelled when this runs, so a failed refund is reported but never undone. */
   private async refundIfNeeded(id: string) {
     try {

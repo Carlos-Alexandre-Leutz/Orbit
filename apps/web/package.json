@@ -16,6 +16,7 @@
     "postcss": "^8.5.8",
     "react": "19.2.4",
     "react-dom": "19.2.4",
+    "read-excel-file": "5.8.8",
     "tailwind-merge": "^2.6.1"
   },
   "devDependencies": {

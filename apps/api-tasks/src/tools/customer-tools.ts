@@ -96,13 +96,16 @@ export function createCustomerTools(deps: {
     requiresApproval: false,
     parse: (input) => parseInput(SearchInput, input),
     async run(input) {
-      const { items, total } = await deps.products.list({
-        q: input.query,
-        store: input.store,
-        category: input.category,
-        pageSize: input.limit ?? 10,
-        inStock: true,
-      });
+      const { items, total } = await deps.products.list(
+        {
+          q: input.query,
+          store: input.store,
+          category: input.category,
+          pageSize: input.limit ?? 10,
+          inStock: true,
+        },
+        { publicOnly: true },
+      );
       return {
         total,
         products: items.map((p) => ({

@@ -27,6 +27,13 @@ const ORDER: Record<ProductSort, Prisma.ProductOrderByWithRelationInput[]> = {
   newest: [{ createdAt: 'desc' }, { id: 'asc' }],
 };
 
+/** A store the public can see: published and not suspended. */
+const OPEN_STORE = { published: true, suspendedAt: null } as const;
+
+export interface ListScope {
+  publicOnly?: boolean;
+}
+
 @Injectable()
 export class ProductsService {
   constructor(
@@ -34,10 +41,14 @@ export class ProductsService {
     private readonly images: ImageStorage,
   ) {}
 
-  async list(query: ListProductsDto) {
+  /**
+   * `publicOnly` is for what anyone can reach: a store that is still a draft or was suspended shows no
+   * products. A seller's own list and the agents' tools leave it off.
+   */
+  async list(query: ListProductsDto, scope: ListScope = {}) {
     const page = query.page ?? 1;
     const pageSize = query.pageSize ?? DEFAULT_PAGE_SIZE;
-    const where = this.filters(query);
+    const where = this.filters(query, scope);
     const [items, total] = await Promise.all([
       this.prisma.product.findMany({
         where,
@@ -55,7 +66,10 @@ export class ProductsService {
    * Every word of `q` must appear in the name, description or SKU (case does not matter),
    * so "cast skillet" finds "Cast iron skillet". Words are matched as plain text.
    */
-  private filters(query: ListProductsDto): Prisma.ProductWhereInput {
+  private filters(
+    query: ListProductsDto,
+    scope: ListScope = {},
+  ): Prisma.ProductWhereInput {
     const words = (query.q ?? '')
       .split(/\s+/)
       .filter(Boolean)
@@ -63,7 +77,14 @@ export class ProductsService {
       .map(escapeLike);
     return {
       active: true,
-      ...(query.store ? { store: { slug: query.store } } : {}),
+      ...(query.store || scope.publicOnly
+        ? {
+            store: {
+              ...(query.store ? { slug: query.store } : {}),
+              ...(scope.publicOnly ? OPEN_STORE : {}),
+            },
+          }
+        : {}),
       ...(query.category ? { category: { slug: query.category } } : {}),
       ...(query.inStock === true ? { stock: { gt: 0 } } : {}),
       ...(query.inStock === false ? { stock: 0 } : {}),
@@ -83,9 +104,13 @@ export class ProductsService {
     };
   }
 
-  async get(id: string) {
+  async get(id: string, scope: ListScope = {}) {
     const product = await this.prisma.product.findFirst({
-      where: { id, active: true },
+      where: {
+        id,
+        active: true,
+        ...(scope.publicOnly ? { store: OPEN_STORE } : {}),
+      },
       include: WITH_CATEGORY,
     });
     if (!product) {
