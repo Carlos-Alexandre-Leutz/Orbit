@@ -119,7 +119,14 @@ describe('OrdersService', () => {
       tx.product.findFirst.mockResolvedValue(null);
       expect(
         await code(
-          service.createBuyNow('u1', 's1', item, undefined, 'SHIPPING', ADDRESS),
+          service.createBuyNow(
+            'u1',
+            's1',
+            item,
+            undefined,
+            'SHIPPING',
+            ADDRESS,
+          ),
         ),
       ).toMatchObject({ code: 'UNAVAILABLE' });
       expect(tx.order.create).not.toHaveBeenCalled();
@@ -130,7 +137,14 @@ describe('OrdersService', () => {
       tx.product.updateMany.mockResolvedValue({ count: 0 });
       expect(
         await code(
-          service.createBuyNow('u1', 's1', item, undefined, 'SHIPPING', ADDRESS),
+          service.createBuyNow(
+            'u1',
+            's1',
+            item,
+            undefined,
+            'SHIPPING',
+            ADDRESS,
+          ),
         ),
       ).toMatchObject({ code: 'NOT_ENOUGH_STOCK' });
       expect(tx.order.create).not.toHaveBeenCalled();
@@ -159,7 +173,9 @@ describe('OrdersService', () => {
     it('still needs an address for a shipped order', async () => {
       tx.product.findFirst.mockResolvedValue(product());
       expect(
-        await code(service.createBuyNow('u1', 's1', item, undefined, 'SHIPPING')),
+        await code(
+          service.createBuyNow('u1', 's1', item, undefined, 'SHIPPING'),
+        ),
       ).toMatchObject({ code: 'ADDRESS_REQUIRED' });
     });
   });
