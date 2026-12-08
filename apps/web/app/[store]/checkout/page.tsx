@@ -101,7 +101,7 @@ export default async function CheckoutPage({
             store={store.slug}
             itemsCents={cart.totalCents}
             savedAddresses={savedAddresses}
-            buyNow={buyNowId ? { productId: buyNowId, quantity } : undefined}
+            {...(buyNowId ? { buyNow: { productId: buyNowId, quantity } } : {})}
             rules={{
               shippingFlatCents: store.shippingFlatCents,
               freeShippingOverCents: store.freeShippingOverCents,
