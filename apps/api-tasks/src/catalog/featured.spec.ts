@@ -174,7 +174,11 @@ describe('featured products', () => {
       ).rejects.toBeInstanceOf(BadRequestException);
       expect(prisma.$transaction).not.toHaveBeenCalled();
       expect(prisma.product.count).toHaveBeenCalledWith({
-        where: { storeId: 's1', active: true, id: { in: ['a', 'other-store'] } },
+        where: {
+          storeId: 's1',
+          active: true,
+          id: { in: ['a', 'other-store'] },
+        },
       });
     });
 
