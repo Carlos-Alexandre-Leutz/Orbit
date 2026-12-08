@@ -30,12 +30,24 @@ export class ProductsController {
 
   @Get()
   list(@Query() query: ListProductsDto) {
-    return this.products.list(query);
+    return this.products.list(query, { publicOnly: true });
+  }
+
+  // The seller's own products, drafts included: the public list shows nothing of a store that is not open.
+  // It sits before `:id`, so "mine" is not read as a product id.
+  @Get('mine')
+  @Auth('SELLER')
+  async mine(
+    @Req() request: AuthenticatedRequest,
+    @Query() query: ListProductsDto,
+  ) {
+    const store = await this.stores.ofSeller(request.user.id);
+    return this.products.list({ ...query, store: store.slug });
   }
 
   @Get(':id')
   get(@Param('id', ParseUUIDPipe) id: string) {
-    return this.products.get(id);
+    return this.products.get(id, { publicOnly: true });
   }
 
   // Only a seller writes products, and only in the store that seller owns.

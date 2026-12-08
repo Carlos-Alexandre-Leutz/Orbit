@@ -479,6 +479,9 @@ The basic online-store platform that the agent work sits on: sellers sign up and
 - T: Document the languages and the theme (PBI-79.md and the project state)
 - T: Answer API validation errors and send e-mails in the language of the user (needs a language column on the account and a migration)
 
+### PBI-81 [F1] Storefront hardening
+- T: Document the hardening (PBI-81.md and the project state)
+
 ### PBI-83 [F1] Featured products on the store home
 Plan in [`ideas/produtos-em-destaque.md`](ideas/produtos-em-destaque.md). Not to be confused with the benefits strip that the code already calls "highlights". The picks are not a section: they are the first products of the store's own list, with no heading.
 - T: Add the seller's featured products to the order of the store home, with the panel to pick them, tests, messages and docs
