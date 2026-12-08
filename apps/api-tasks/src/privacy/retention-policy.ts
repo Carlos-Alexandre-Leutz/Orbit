@@ -57,6 +57,13 @@ export function retentionRules(
       env: 'RETENTION_LLM_CALL_DAYS',
       why: 'Cost and latency are read in recent windows; no prompt is stored.',
     },
+    productViews: {
+      data: 'Product pages a signed-in shopper opened (they feed the picks for that shopper)',
+      action: 'delete',
+      days: days(env.RETENTION_PRODUCT_VIEW_DAYS, 90),
+      env: 'RETENTION_PRODUCT_VIEW_DAYS',
+      why: 'Only recent views say what a person likes now; they are also deleted when the person turns personalization off or deletes the account.',
+    },
     conversations: {
       data: 'Conversations with the agent',
       action: 'delete',

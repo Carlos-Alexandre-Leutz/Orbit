@@ -53,9 +53,14 @@ export class CatalogController {
   @ApiQuery({ name: 'page', required: false })
   @ApiQuery({ name: 'pageSize', required: false, description: 'At most 100' })
   @ApiResponse({ status: 200, type: ProductPageDto })
-  list(@Query() query: Record<string, unknown>) {
+  list(
+    @Query() query: Record<string, unknown>,
+    @Headers('authorization') authorization?: string,
+  ) {
+    // The session, when there is one, only lets the store API pick products for that shopper.
     return callStoreApi(this.http, 'get', '/products', {
       query,
+      authorization,
       fallback: 'Erro ao listar produtos',
     });
   }
@@ -72,6 +77,24 @@ export class CatalogController {
       {
         fallback: 'Erro ao carregar o produto',
       },
+    );
+  }
+
+  @Post('products/:id/view')
+  @HttpCode(204)
+  @ApiBearerAuth()
+  @ApiOperation({
+    summary: 'Note that I opened a product page (feeds my picks in that store)',
+  })
+  async view(
+    @Param('id') id: string,
+    @Headers('authorization') authorization?: string,
+  ) {
+    await callStoreApi(
+      this.http,
+      'post',
+      `/products/${encodeURIComponent(id)}/view`,
+      { authorization, fallback: 'Could not note the view' },
     );
   }
 

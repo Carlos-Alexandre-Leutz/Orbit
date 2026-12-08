@@ -13,15 +13,21 @@ export function FeaturedForm({
   products,
   enabled: initialEnabled,
   count: initialCount,
+  forYouEnabled: initialForYou,
+  forYouCount: initialForYouCount,
 }: {
   products: Product[];
   enabled: boolean;
   count: number;
+  forYouEnabled: boolean;
+  forYouCount: number;
 }) {
   const router = useRouter();
   const t = useT();
   const [enabled, setEnabled] = useState(initialEnabled);
   const [count, setCount] = useState(initialCount);
+  const [forYou, setForYou] = useState(initialForYou);
+  const [forYouCount, setForYouCount] = useState(initialForYouCount);
   const [picked, setPicked] = useState<string[]>(
     products
       .filter((p) => p.featuredPosition != null)
@@ -82,6 +88,8 @@ export function FeaturedForm({
       (await send('/api/bff/stores/mine', 'PATCH', {
         featuredEnabled: enabled,
         featuredCount: count,
+        forYouEnabled: forYou,
+        forYouCount,
       }));
     setBusy(false);
     setMessage(
@@ -119,6 +127,33 @@ export function FeaturedForm({
           </select>
         </label>
         <p className="text-xs text-gray-400">{t('panel.featured.fallback')}</p>
+      </fieldset>
+
+      <fieldset className="space-y-3 rounded-lg border border-gray-700 p-4">
+        <label className="flex items-center gap-3 text-sm">
+          <input
+            type="checkbox"
+            checked={forYou}
+            onChange={(e) => setForYou(e.target.checked)}
+          />
+          {t('panel.forYou.enabled')}
+        </label>
+        <label className="flex items-center gap-3 text-sm">
+          {t('panel.forYou.count')}
+          <select
+            value={forYouCount}
+            disabled={!forYou}
+            onChange={(e) => setForYouCount(Number(e.target.value))}
+            className="rounded border border-gray-600 bg-transparent p-1.5"
+          >
+            {Array.from({ length: MAX_FEATURED + 1 }, (_, n) => (
+              <option key={n} value={n}>
+                {n}
+              </option>
+            ))}
+          </select>
+        </label>
+        <p className="text-xs text-gray-400">{t('panel.forYou.info')}</p>
       </fieldset>
 
       <section className="space-y-2">

@@ -54,6 +54,45 @@ export function ConsentToggle({
   );
 }
 
+/** Whether the stores may pick products for this person; turning it off also deletes the views kept so far. */
+export function PersonalizeToggle({ initial }: { initial: boolean }) {
+  const t = useT();
+  const [checked, setChecked] = useState(initial);
+  const [error, setError] = useState<string | null>(null);
+
+  async function change(value: boolean) {
+    setError(null);
+    setChecked(value);
+    const response = await fetch('/api/bff/account/preferences', {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ personalize: value }),
+    }).catch(() => null);
+    if (!response?.ok) {
+      setChecked(!value);
+      setError(t('account.personalizeFailed'));
+    }
+  }
+
+  return (
+    <div>
+      <label className="flex items-center gap-2 text-sm">
+        <input
+          type="checkbox"
+          checked={checked}
+          onChange={(e) => void change(e.target.checked)}
+        />
+        {t('account.personalizeLabel')}
+      </label>
+      {error && (
+        <p role="alert" className="text-sm text-red-400">
+          {error}
+        </p>
+      )}
+    </div>
+  );
+}
+
 export function DeleteAccountButton() {
   const router = useRouter();
   const t = useT();

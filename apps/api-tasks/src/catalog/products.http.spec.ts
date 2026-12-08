@@ -93,13 +93,17 @@ describe('catalog HTTP', () => {
           '/products?q=skillet&store=loja-x&category=kitchen&inStock=true&sort=price_asc',
         )
         .expect(200);
-      expect(products.list).toHaveBeenCalledWith({
-        q: 'skillet',
-        store: 'loja-x',
-        category: 'kitchen',
-        inStock: true,
-        sort: 'price_asc',
-      });
+      // The second argument is the signed-in shopper, none here.
+      expect(products.list).toHaveBeenCalledWith(
+        {
+          q: 'skillet',
+          store: 'loja-x',
+          category: 'kitchen',
+          inStock: true,
+          sort: 'price_asc',
+        },
+        undefined,
+      );
     });
 
     it('refuses an unknown sort, a long search and a non-boolean stock filter', async () => {
@@ -114,7 +118,10 @@ describe('catalog HTTP', () => {
       await server().get('/products?pageSize=101').expect(400);
       await server().get('/products?page=0').expect(400);
       await server().get('/products?pageSize=100&page=2').expect(200);
-      expect(products.list).toHaveBeenCalledWith({ pageSize: 100, page: 2 });
+      expect(products.list).toHaveBeenCalledWith(
+        { pageSize: 100, page: 2 },
+        undefined,
+      );
     });
   });
 

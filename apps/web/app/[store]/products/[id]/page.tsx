@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { AddToCart } from '@/components/AddToCart';
 import { StockLabel } from '@/components/ProductCard';
-import { getCurrentUser } from '@/lib/auth';
+import { getCurrentUser, sessionToken } from '@/lib/auth';
 import { bffRequest } from '@/lib/bff';
 import { formatPrice, type Product } from '@/lib/catalog';
 import { imageSrc } from '@/lib/images';
@@ -40,6 +40,13 @@ export default async function ProductPage({
   // A product of another store is not found under this link.
   if (product.store.slug !== store.slug) notFound();
   const user = await getCurrentUser();
+  // A signed-in shopper opening a product feeds the picks for that shopper; a failure here never breaks the page.
+  if (user) {
+    await bffRequest(`/products/${encodeURIComponent(id)}/view`, {
+      method: 'POST',
+      token: await sessionToken(),
+    }).catch(() => undefined);
+  }
   const pictures = product.imageIds ?? [];
   return (
     <main className="mx-auto w-full max-w-5xl flex-1 space-y-4 px-4 py-8">

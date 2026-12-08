@@ -160,4 +160,15 @@ export class UpdateStoreDto {
   @Min(0)
   @Max(MAX_FEATURED)
   featuredCount?: number;
+
+  // The same for the picks for each shopper.
+  @IsOptional()
+  @IsBoolean()
+  forYouEnabled?: boolean;
+
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  @Max(MAX_FEATURED)
+  forYouCount?: number;
 }

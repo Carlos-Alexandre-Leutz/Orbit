@@ -902,5 +902,13 @@
   "panel.featured.add": "Adicionar um produto",
   "panel.featured.search": "Buscar nos seus produtos",
   "panel.featured.addOne": "Adicionar",
-  "panel.featured.noMatch": "Nenhum produto para adicionar."
+  "panel.featured.noMatch": "Nenhum produto para adicionar.",
+  "account.personalizeTitle": "Personalizar o que eu vejo",
+  "account.personalizeInfo": "Uma loja pode mostrar primeiro os produtos parecidos com o que você olhou, colocou no carrinho e comprou nela. Cada loja usa só o próprio histórico, e só você o vê. Desligar apaga as visitas a produtos guardadas até agora.",
+  "account.personalizeLabel": "Escolher produtos para mim nas lojas",
+  "account.personalizeFailed": "Não foi possível salvar sua escolha. Tente de novo.",
+  "panel.forYou.enabled": "Misturar também produtos escolhidos para cada cliente",
+  "panel.forYou.count": "Quantos misturar",
+  "panel.forYou.info": "Para o cliente que entrou, produtos parecidos com o que ele olhou, colocou no carrinho e comprou na sua loja entram misturados com os seus, um depois do outro, sem etiqueta. Quem desligou a opção e os visitantes veem só os seus.",
+  "privacy.s2.p7": "- Navegação em uma loja: enquanto você está conectado, as páginas de produto que abre nela, que junto com o carrinho e os pedidos servem para escolher produtos para você nessa mesma loja. As visitas ficam guardadas por 90 dias. Você pode desligar isso na sua conta, o que as apaga."
 }

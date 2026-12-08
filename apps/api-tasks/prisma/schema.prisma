@@ -35,6 +35,9 @@ model User {
   expiresAt            DateTime?
   // The language of e-mails and messages: 'en' or 'pt-BR'. Set at sign-up and refreshed at each sign-in.
   language             String    @default("en")
+  // Whether the stores may use what this person looked at, bought and put in the cart to pick products for them.
+  personalize          Boolean   @default(true)
+  productViews         ProductView[]
   createdAt            DateTime  @default(now())
   updatedAt            DateTime  @updatedAt
   passwordResetToken   String?   @unique
@@ -122,6 +125,10 @@ model Store {
   // The products the seller put first on the store home (see PBI-83): whether they are shown and how many at most.
   featuredEnabled Boolean @default(true)
   featuredCount   Int     @default(10)
+  // The picks for each shopper (see PBI-84): whether they are mixed into the store home and how many at most.
+  forYouEnabled   Boolean @default(true)
+  forYouCount     Int     @default(10)
+  productViews    ProductView[]
   ownerId     String   @unique
   owner       User     @relation(fields: [ownerId], references: [id], onDelete: Restrict)
   products    Product[]
@@ -163,6 +170,7 @@ model Product {
   stock       Int      @default(0)
   // The place among the seller's featured products (1 is the first); null when the product is not featured.
   featuredPosition Int?
+  views            ProductView[]
   // Removing a product only hides it: past and future orders keep pointing at it.
   active      Boolean  @default(true)
   // The ids of its images, in the order of the gallery (the first one is the cover of the card).
@@ -574,4 +582,20 @@ model Automation {
 
   @@index([enabled, nextRunAt])
   @@index([userId])
+}
+
+// A signed-in shopper opened the page of a product. It only feeds the picks for that shopper in that store; it
+// is kept 90 days (see privacy/retention-policy.ts) and goes away with the account.
+model ProductView {
+  id        String   @id @default(uuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  productId String
+  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  storeId   String
+  store     Store    @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@index([userId, storeId, createdAt])
+  @@index([createdAt])
 }

@@ -8,6 +8,7 @@ export interface RetentionReport {
   toolRuns: number;
   approvals: number;
   llmCalls: number;
+  productViews: number;
 }
 
 /**
@@ -56,6 +57,9 @@ export class RetentionService {
     const llmCalls = await this.prisma.llmCall.deleteMany({
       where: { createdAt: { lt: before('llmCalls') } },
     });
+    const productViews = await this.prisma.productView.deleteMany({
+      where: { createdAt: { lt: before('productViews') } },
+    });
 
     const report = {
       anonymousAccounts: anonymousAccounts.count,
@@ -63,6 +67,7 @@ export class RetentionService {
       toolRuns: toolRuns.count,
       approvals: approvals.count,
       llmCalls: llmCalls.count,
+      productViews: productViews.count,
     };
     this.logger.log(`Retention run: ${JSON.stringify(report)}`);
     return report;
