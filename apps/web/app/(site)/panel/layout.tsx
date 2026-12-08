@@ -15,6 +15,7 @@ const LINKS: { href: string; label: MessageKey }[] = [
   { href: '/panel/stock', label: 'panel.nav.stock' },
   { href: '/panel/customers', label: 'panel.nav.customers' },
   { href: '/panel/shipping', label: 'panel.nav.shipping' },
+  { href: '/panel/featured', label: 'panel.nav.featured' },
   { href: '/panel/highlights', label: 'panel.nav.highlights' },
   { href: '/panel/payments', label: 'panel.nav.payments' },
   { href: '/panel/billing', label: 'panel.nav.billing' },

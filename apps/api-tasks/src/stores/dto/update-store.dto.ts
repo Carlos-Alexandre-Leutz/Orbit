@@ -19,6 +19,7 @@ import { Type } from 'class-transformer';
 import {
   HIGHLIGHT_IDS,
   MAX_BANNERS,
+  MAX_FEATURED,
   MAX_HIGHLIGHTS,
   PAYMENT_METHODS,
   TEMPLATES,
@@ -148,4 +149,15 @@ export class UpdateStoreDto {
   @ValidateNested({ each: true })
   @Type(() => HighlightDto)
   highlights?: HighlightDto[];
+
+  // Whether the seller's featured products (or the best sellers) come first on the store home, and how many.
+  @IsOptional()
+  @IsBoolean()
+  featuredEnabled?: boolean;
+
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  @Max(MAX_FEATURED)
+  featuredCount?: number;
 }

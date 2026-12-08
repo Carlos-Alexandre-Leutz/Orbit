@@ -24,6 +24,9 @@ export interface OwnStore {
   deliveryByState: Record<string, { min: number; max: number }>;
   paymentMethods: string[];
   highlights: { id: string; text?: string }[];
+  /** Whether the featured products (or the best sellers) come first on the store home, and how many. */
+  featuredEnabled: boolean;
+  featuredCount: number;
   /** "stripe" or "mercadopago" once the seller connected one; the secrets are never sent back. */
   paymentProvider: string | null;
   paymentPublicKey: string | null;

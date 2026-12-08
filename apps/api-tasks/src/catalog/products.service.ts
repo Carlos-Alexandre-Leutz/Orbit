@@ -9,6 +9,7 @@ import { ImageStorage } from '../images/image-storage';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateProductDto } from './dto/create-product.dto';
 import { ListProductsDto, ProductSort } from './dto/list-products.dto';
+import { SetFeaturedDto } from './dto/set-featured.dto';
 import { UpdateProductDto } from './dto/update-product.dto';
 
 const WITH_CATEGORY = {
@@ -16,6 +17,8 @@ const WITH_CATEGORY = {
   store: { select: { slug: true, name: true } },
 };
 const DEFAULT_PAGE_SIZE = 20;
+/** The best sellers are counted over this many days of paid orders. */
+const BEST_SELLER_DAYS = 30;
 
 /** `%` and `_` are wildcards in a LIKE pattern; a customer typing "100%" means the text "100%". */
 const escapeLike = (word: string) => word.replace(/[\\%_]/g, '\\$&');
@@ -38,6 +41,10 @@ export class ProductsService {
     const page = query.page ?? 1;
     const pageSize = query.pageSize ?? DEFAULT_PAGE_SIZE;
     const where = this.filters(query);
+    const lead = await this.leadProducts(query);
+    if (lead.length > 0) {
+      return this.listWithLead(query, where, lead, page, pageSize);
+    }
     const [items, total] = await Promise.all([
       this.prisma.product.findMany({
         where,
@@ -49,6 +56,98 @@ export class ProductsService {
       this.prisma.product.count({ where }),
     ]);
     return { items, total, page, pageSize };
+  }
+
+  /**
+   * The products that come first on the store home: the ones the seller picked, in their order, or the best
+   * sellers of the last days when the seller picked none. Empty when the customer searched, filtered or chose
+   * a sort, when the store turned this off, or when there is nothing to show.
+   */
+  private async leadProducts(query: ListProductsDto) {
+    const plain =
+      !query.q?.trim() &&
+      !query.category &&
+      query.inStock === undefined &&
+      (query.sort === undefined || query.sort === 'name');
+    if (!query.featuredFirst || !query.store || !plain) return [];
+    const store = await this.prisma.store.findUnique({
+      where: { slug: query.store },
+      select: { id: true, featuredEnabled: true, featuredCount: true },
+    });
+    if (!store || !store.featuredEnabled || store.featuredCount <= 0) return [];
+    const picked = await this.prisma.product.findMany({
+      where: {
+        storeId: store.id,
+        active: true,
+        stock: { gt: 0 },
+        featuredPosition: { not: null },
+      },
+      include: WITH_CATEGORY,
+      orderBy: { featuredPosition: 'asc' },
+      take: store.featuredCount,
+    });
+    if (picked.length > 0) return picked;
+    return this.bestSellers(store.id, store.featuredCount);
+  }
+
+  /** The products of a store that sold the most units in paid orders lately, still on sale and in stock. */
+  private async bestSellers(storeId: string, count: number) {
+    const since = new Date(Date.now() - BEST_SELLER_DAYS * 24 * 60 * 60 * 1000);
+    const rows = await this.prisma.orderItem.groupBy({
+      by: ['productId'],
+      where: {
+        order: {
+          storeId,
+          status: { in: ['PAID', 'SHIPPED', 'DELIVERED'] },
+          createdAt: { gte: since },
+        },
+      },
+      _sum: { quantity: true },
+      orderBy: { _sum: { quantity: 'desc' } },
+      take: count * 3,
+    });
+    if (rows.length === 0) return [];
+    const products = await this.prisma.product.findMany({
+      where: {
+        id: { in: rows.map((row) => row.productId) },
+        storeId,
+        active: true,
+        stock: { gt: 0 },
+      },
+      include: WITH_CATEGORY,
+    });
+    const byId = new Map(products.map((product) => [product.id, product]));
+    return rows
+      .map((row) => byId.get(row.productId))
+      .filter((product): product is (typeof products)[number] => !!product)
+      .slice(0, count);
+  }
+
+  /** One page of the list with `lead` first and everything else after it, never repeating a product. */
+  private async listWithLead(
+    query: ListProductsDto,
+    where: Prisma.ProductWhereInput,
+    lead: Awaited<ReturnType<ProductsService['leadProducts']>>,
+    page: number,
+    pageSize: number,
+  ) {
+    const skip = (page - 1) * pageSize;
+    const head = lead.slice(skip, skip + pageSize);
+    const restTake = pageSize - head.length;
+    const restWhere = { ...where, id: { notIn: lead.map((p) => p.id) } };
+    const [rest, total] = await Promise.all([
+      restTake > 0
+        ? this.prisma.product.findMany({
+            where: restWhere,
+            include: WITH_CATEGORY,
+            orderBy: ORDER[query.sort ?? 'name'],
+            skip: Math.max(0, skip - lead.length),
+            take: restTake,
+          })
+        : Promise.resolve([]),
+      this.prisma.product.count({ where }),
+    ]);
+    return { items: [...head, ...rest], total, page, pageSize };
   }
 
   /**
@@ -134,6 +233,37 @@ export class ProductsService {
     } catch (error) {
       throw this.translate(error);
     }
+  }
+
+  /**
+   * Replaces the seller's featured products: the first id gets position 1, and the products that were featured
+   * before and are not in the list stop being. Only active products of this store can be featured.
+   */
+  async setFeatured(storeId: string, dto: SetFeaturedDto) {
+    const ids = [...new Set(dto.productIds)];
+    if (ids.length > 0) {
+      const own = await this.prisma.product.count({
+        where: { storeId, active: true, id: { in: ids } },
+      });
+      if (own !== ids.length) {
+        throw new BadRequestException(
+          'A featured product must be an active product of this store',
+        );
+      }
+    }
+    await this.prisma.$transaction([
+      this.prisma.product.updateMany({
+        where: { storeId, featuredPosition: { not: null } },
+        data: { featuredPosition: null },
+      }),
+      ...ids.map((id, index) =>
+        this.prisma.product.update({
+          where: { id },
+          data: { featuredPosition: index + 1 },
+        }),
+      ),
+    ]);
+    return { productIds: ids };
   }
 
   /** A product may only show pictures its own store uploaded. */

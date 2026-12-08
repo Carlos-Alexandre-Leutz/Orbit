@@ -8,6 +8,7 @@ import {
   ParseUUIDPipe,
   Patch,
   Post,
+  Put,
   Query,
   Req,
 } from '@nestjs/common';
@@ -16,6 +17,7 @@ import { Auth } from '../auth/roles.decorator';
 import { StoresService } from '../stores/stores.service';
 import { CreateProductDto } from './dto/create-product.dto';
 import { ListProductsDto } from './dto/list-products.dto';
+import { SetFeaturedDto } from './dto/set-featured.dto';
 import { UpdateProductDto } from './dto/update-product.dto';
 import { ProductsService } from './products.service';
 
@@ -45,6 +47,17 @@ export class ProductsController {
   ) {
     const store = await this.stores.ofSeller(request.user.id);
     return this.products.create(store.id, dto);
+  }
+
+  // Declared before the routes with an id, so "featured" is never taken for one.
+  @Put('featured')
+  @Auth('SELLER')
+  async setFeatured(
+    @Req() request: AuthenticatedRequest,
+    @Body() dto: SetFeaturedDto,
+  ) {
+    const store = await this.stores.ofSeller(request.user.id);
+    return this.products.setFeatured(store.id, dto);
   }
 
   @Patch(':id')

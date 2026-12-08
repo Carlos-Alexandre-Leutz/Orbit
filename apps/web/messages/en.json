@@ -885,5 +885,22 @@
   "common.error.invalidRequest": "Invalid request",
   "common.error.signInFirst": "Sign in first",
   "common.error.notFound": "Not found",
-  "image.onlyTypes": "Only PNG, JPEG or WebP pictures are accepted"
+  "image.onlyTypes": "Only PNG, JPEG or WebP pictures are accepted",
+  "meta.featured-seller-panel-orbit": "Featured products | Seller panel | Orbit",
+  "panel.nav.featured": "Featured products",
+  "panel.featured.title": "Featured products",
+  "panel.featured.intro": "Choose the products that come first on your store home, in the order you want. Customers see them as the start of the product list, with nothing to mark them. Only shown when the customer did not search, filter or sort.",
+  "panel.featured.enabled": "Put these products first on the store home",
+  "panel.featured.count": "How many to show",
+  "panel.featured.fallback": "If you choose none, your best sellers of the last 30 days come first instead. Products out of stock are skipped.",
+  "panel.featured.chosen": "Chosen: {count} of {max}",
+  "panel.featured.none": "No product chosen yet.",
+  "panel.featured.soldOut": "Out of stock",
+  "panel.featured.moveUp": "Move {name} up",
+  "panel.featured.moveDown": "Move {name} down",
+  "panel.featured.remove": "Remove {name} from the featured products",
+  "panel.featured.add": "Add a product",
+  "panel.featured.search": "Search your products",
+  "panel.featured.addOne": "Add",
+  "panel.featured.noMatch": "No product to add."
 }
