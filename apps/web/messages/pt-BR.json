@@ -912,5 +912,13 @@
   "panel.forYou.info": "Para o cliente que entrou, produtos parecidos com o que ele olhou, colocou no carrinho e comprou na sua loja entram misturados com os seus, um depois do outro, sem etiqueta. Quem desligou a opção e os visitantes veem só os seus.",
   "privacy.s2.p7": "- Navegação em uma loja: enquanto você está conectado, as páginas de produto que abre nela, que junto com o carrinho e os pedidos servem para escolher produtos para você nessa mesma loja. As visitas ficam guardadas por 90 dias. Você pode desligar isso na sua conta, o que as apaga.",
   "cart.buyNow": "Comprar agora",
-  "checkout.buyNowNote": "Você está comprando só este produto. O seu carrinho continua como está."
+  "checkout.buyNowNote": "Você está comprando só este produto. O seu carrinho continua como está.",
+  "feed.region": "Produtos",
+  "feed.hint": "Deslize para cima para ver mais",
+  "feed.open": "Abrir {name}",
+  "feed.photos": "{count} fotos",
+  "feed.showMore": "Ver mais",
+  "feed.loading": "Carregando...",
+  "feed.retry": "Não foi possível carregar. Tente de novo",
+  "feed.end": "Por enquanto é só isso"
 }
