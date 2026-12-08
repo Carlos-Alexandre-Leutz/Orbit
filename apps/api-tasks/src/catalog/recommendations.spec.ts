@@ -94,17 +94,17 @@ describe('RulesRecommendationEngine', () => {
   it('breaks a tie by the price closest to what the shopper looks at, then the newest', () => {
     const byPrice = engine.recommend({
       signals: [signal('view', 'a', 0, 1000)],
-      candidates: [
-        candidate('far', 'a', 9000),
-        candidate('near', 'a', 1100),
-      ],
+      candidates: [candidate('far', 'a', 9000), candidate('near', 'a', 1100)],
       now: NOW,
       limit: 2,
     });
     expect(byPrice).toEqual(['near', 'far']);
     const byDate = engine.recommend({
       signals: [signal('view', 'a')],
-      candidates: [candidate('old', 'a', 1000, 30), candidate('new', 'a', 1000, 1)],
+      candidates: [
+        candidate('old', 'a', 1000, 30),
+        candidate('new', 'a', 1000, 1),
+      ],
       now: NOW,
       limit: 2,
     });
@@ -114,7 +114,11 @@ describe('RulesRecommendationEngine', () => {
   it('stops at the limit', () => {
     const out = engine.recommend({
       signals: [signal('view', 'a')],
-      candidates: [candidate('1', 'a'), candidate('2', 'a'), candidate('3', 'a')],
+      candidates: [
+        candidate('1', 'a'),
+        candidate('2', 'a'),
+        candidate('3', 'a'),
+      ],
       now: NOW,
       limit: 2,
     });
@@ -152,7 +156,9 @@ describe('offline comparison with the best-sellers baseline', () => {
     const popularity = new Map(products.map((p) => [p.id, rand() ** 3]));
     const pickProduct = (preferred: string) => {
       const pool =
-        rand() < 0.9 ? products.filter((p) => p.categoryId === preferred) : products;
+        rand() < 0.9
+          ? products.filter((p) => p.categoryId === preferred)
+          : products;
       return pool[Math.floor(rand() * pool.length)];
     };
     const baseline = [...products]
