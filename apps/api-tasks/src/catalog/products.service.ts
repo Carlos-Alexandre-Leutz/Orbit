@@ -57,6 +57,14 @@ const ORDER: Record<ProductSort, Prisma.ProductOrderByWithRelationInput[]> = {
   newest: [{ createdAt: 'desc' }, { id: 'asc' }],
 };
 
+/** A store the public can see: published and not suspended. */
+const OPEN_STORE = { published: true, suspendedAt: null } as const;
+
+export interface ListScope {
+  publicOnly?: boolean;
+  userId?: string;
+}
+
 @Injectable()
 export class ProductsService {
   constructor(
@@ -65,12 +73,16 @@ export class ProductsService {
     private readonly engine: RecommendationEngine = new RulesRecommendationEngine(),
   ) {}
 
-  /** `userId` is the signed-in shopper, when there is one: it only matters for the picks on the store home. */
-  async list(query: ListProductsDto, userId?: string) {
+  /**
+   * `publicOnly` is for what anyone can reach: a store that is still a draft or was suspended shows no
+   * products. A seller's own list and the agents' tools leave it off. `userId` is the signed-in shopper, when
+   * there is one: it only matters for the picks on the store home.
+   */
+  async list(query: ListProductsDto, scope: ListScope = {}) {
     const page = query.page ?? 1;
     const pageSize = query.pageSize ?? DEFAULT_PAGE_SIZE;
-    const where = this.filters(query);
-    const lead = await this.leadProducts(query, userId);
+    const where = this.filters(query, scope);
+    const lead = await this.leadProducts(query, scope);
     if (lead.length > 0) {
       return this.listWithLead(query, where, lead, page, pageSize);
     }
@@ -92,7 +104,7 @@ export class ProductsService {
    * after the other. Empty when the customer searched, filtered or chose a sort, when the store turned both
    * off, or when there is nothing to show.
    */
-  private async leadProducts(query: ListProductsDto, userId?: string) {
+  private async leadProducts(query: ListProductsDto, scope: ListScope) {
     const plain =
       !query.q?.trim() &&
       !query.category &&
@@ -103,6 +115,8 @@ export class ProductsService {
       where: { slug: query.store },
       select: {
         id: true,
+        published: true,
+        suspendedAt: true,
         featuredEnabled: true,
         featuredCount: true,
         forYouEnabled: true,
@@ -110,6 +124,8 @@ export class ProductsService {
       },
     });
     if (!store) return [];
+    if (scope.publicOnly && (!store.published || store.suspendedAt)) return [];
+    const { userId } = scope;
     const [seller, personal] = await Promise.all([
       store.featuredEnabled && store.featuredCount > 0
         ? this.sellerPicks(store.id, store.featuredCount)
@@ -299,7 +315,10 @@ export class ProductsService {
    * Every word of `q` must appear in the name, description or SKU (case does not matter),
    * so "cast skillet" finds "Cast iron skillet". Words are matched as plain text.
    */
-  private filters(query: ListProductsDto): Prisma.ProductWhereInput {
+  private filters(
+    query: ListProductsDto,
+    scope: ListScope = {},
+  ): Prisma.ProductWhereInput {
     const words = (query.q ?? '')
       .split(/\s+/)
       .filter(Boolean)
@@ -307,7 +326,14 @@ export class ProductsService {
       .map(escapeLike);
     return {
       active: true,
-      ...(query.store ? { store: { slug: query.store } } : {}),
+      ...(query.store || scope.publicOnly
+        ? {
+            store: {
+              ...(query.store ? { slug: query.store } : {}),
+              ...(scope.publicOnly ? OPEN_STORE : {}),
+            },
+          }
+        : {}),
       ...(query.category ? { category: { slug: query.category } } : {}),
       ...(query.inStock === true ? { stock: { gt: 0 } } : {}),
       ...(query.inStock === false ? { stock: 0 } : {}),
@@ -327,9 +353,13 @@ export class ProductsService {
     };
   }
 
-  async get(id: string) {
+  async get(id: string, scope: ListScope = {}) {
     const product = await this.prisma.product.findFirst({
-      where: { id, active: true },
+      where: {
+        id,
+        active: true,
+        ...(scope.publicOnly ? { store: OPEN_STORE } : {}),
+      },
       include: WITH_CATEGORY,
     });
     if (!product) {

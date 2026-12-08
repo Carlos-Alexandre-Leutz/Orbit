@@ -84,16 +84,41 @@ describe('catalog HTTP', () => {
 
     it('reads one product by id and refuses a malformed id', async () => {
       await server().get(`/products/${ID}`).expect(200);
+      expect(products.get).toHaveBeenCalledWith(ID, { publicOnly: true });
       await server().get('/products/not-a-uuid').expect(400);
     });
+  });
 
+  describe("a seller's own list", () => {
+    it('needs a seller session', async () => {
+      await server().get('/products/mine').expect(401);
+      await server()
+        .get('/products/mine')
+        .set('Authorization', as('CUSTOMER'))
+        .expect(403);
+    });
+
+    it('lists the products of the seller store, drafts included', async () => {
+      await server()
+        .get('/products/mine?q=pan')
+        .set('Authorization', as('SELLER'))
+        .expect(200);
+      expect(stores.ofSeller).toHaveBeenCalledWith('u1');
+      expect(products.list).toHaveBeenCalledWith(
+        expect.objectContaining({ q: 'pan' }),
+      );
+      // No `publicOnly`: a draft store still lists its products to its owner.
+      expect(products.list.mock.calls[0]).toHaveLength(1);
+    });
+  });
+
+  describe('reading is public: filters and limits', () => {
     it('accepts the search, filter and sort parameters', async () => {
       await server()
         .get(
           '/products?q=skillet&store=loja-x&category=kitchen&inStock=true&sort=price_asc',
         )
         .expect(200);
-      // The second argument is the signed-in shopper, none here.
       expect(products.list).toHaveBeenCalledWith(
         {
           q: 'skillet',
@@ -102,7 +127,7 @@ describe('catalog HTTP', () => {
           inStock: true,
           sort: 'price_asc',
         },
-        undefined,
+        { publicOnly: true },
       );
     });
 
@@ -120,7 +145,7 @@ describe('catalog HTTP', () => {
       await server().get('/products?pageSize=100&page=2').expect(200);
       expect(products.list).toHaveBeenCalledWith(
         { pageSize: 100, page: 2 },
-        undefined,
+        { publicOnly: true },
       );
     });
   });

@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { sessionToken } from '@/lib/auth';
 import { bffRequest, messageOf } from '@/lib/bff';
 import {
   catalogHref,
@@ -21,15 +22,12 @@ export default async function SellerProductsPage({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  const [user, t] = await Promise.all([
-    requireSeller('/panel/products'),
-    getT(),
-  ]);
+  const [, t] = await Promise.all([requireSeller('/panel/products'), getT()]);
   const params = parseCatalogParams(await searchParams);
-  const result = await bffRequest<ProductPage>('/products', {
+  const result = await bffRequest<ProductPage>('/products/mine', {
+    // The seller's own store, drafts included: the API reads the store from the session.
+    token: await sessionToken(),
     query: {
-      // A seller manages their own store only ("-" is never a link, so a seller without a store sees nothing).
-      store: user.store?.slug ?? '-',
       q: params.q,
       sort: params.sort,
       page: String(params.page),
@@ -153,9 +151,7 @@ export default async function SellerProductsPage({
           ) : (
             <span />
           )}
-          <span>
-            {t('store.pageOf', { page: params.page, pages })}
-          </span>
+          <span>{t('store.pageOf', { page: params.page, pages })}</span>
           {params.page < pages ? (
             <Link
               href={catalogHref(

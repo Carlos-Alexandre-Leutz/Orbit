@@ -34,7 +34,11 @@ export class ProductsController {
   /** Public. A signed-in shopper is recognised only to pick products for them; a bad token is just "nobody". */
   @Get()
   async list(@Req() request: Request, @Query() query: ListProductsDto) {
-    return this.products.list(query, await this.shopperId(request));
+    const userId = await this.shopperId(request);
+    return this.products.list(query, {
+      publicOnly: true,
+      ...(userId ? { userId } : {}),
+    });
   }
 
   private async shopperId(request: Request) {
@@ -48,9 +52,21 @@ export class ProductsController {
     }
   }
 
+  // The seller's own products, drafts included: the public list shows nothing of a store that is not open.
+  // It sits before `:id`, so "mine" is not read as a product id.
+  @Get('mine')
+  @Auth('SELLER')
+  async mine(
+    @Req() request: AuthenticatedRequest,
+    @Query() query: ListProductsDto,
+  ) {
+    const store = await this.stores.ofSeller(request.user.id);
+    return this.products.list({ ...query, store: store.slug });
+  }
+
   @Get(':id')
   get(@Param('id', ParseUUIDPipe) id: string) {
-    return this.products.get(id);
+    return this.products.get(id, { publicOnly: true });
   }
 
   // A signed-in shopper opened the page of a product; it only feeds the picks for that shopper.

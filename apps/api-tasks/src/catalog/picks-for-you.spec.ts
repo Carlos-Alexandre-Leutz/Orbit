@@ -99,7 +99,7 @@ describe('picks for a shopper', () => {
 
   it('mixes the picks for the shopper with the seller picks, with no label', async () => {
     stubProducts();
-    const page = await service.list(home, 'u1');
+    const page = await service.list(home, { userId: 'u1' });
     expect(page.items.slice(0, 4).map((p) => p.id)).toEqual([
       's1',
       'f1',
@@ -110,7 +110,7 @@ describe('picks for a shopper', () => {
 
   it('feeds the engine with the signals of this shopper in this store only', async () => {
     stubProducts();
-    await service.list(home, 'u1');
+    await service.list(home, { userId: 'u1' });
     const input = engine.recommend.mock.calls[0][0];
     expect(
       (input.signals as { kind: string }[]).map((s) => s.kind).sort(),
@@ -134,7 +134,7 @@ describe('picks for a shopper', () => {
 
   it('does not suggest what the shopper already bought or has in the cart', async () => {
     stubProducts();
-    await service.list(home, 'u1');
+    await service.list(home, { userId: 'u1' });
     const candidates = prisma.product.findMany.mock.calls
       .map((c) => c[0])
       .find((a) => a.take === 500);
@@ -154,7 +154,10 @@ describe('picks for a shopper', () => {
     if (who === 'off') {
       prisma.user.findUnique.mockResolvedValue({ personalize: false });
     }
-    const page = await service.list(home, who === 'off' ? 'u1' : undefined);
+    const page = await service.list(
+      home,
+      who === 'off' ? { userId: 'u1' } : {},
+    );
     expect(engine.recommend).not.toHaveBeenCalled();
     expect(page.items.slice(0, 2).map((p) => p.id)).toEqual(['s1', 's2']);
   });
@@ -165,7 +168,7 @@ describe('picks for a shopper', () => {
       ...settings,
       forYouEnabled: false,
     });
-    const page = await service.list(home, 'u1');
+    const page = await service.list(home, { userId: 'u1' });
     expect(engine.recommend).not.toHaveBeenCalled();
     expect(page.items.slice(0, 2).map((p) => p.id)).toEqual(['s1', 's2']);
   });
@@ -175,7 +178,7 @@ describe('picks for a shopper', () => {
     prisma.orderItem.findMany.mockResolvedValue([]);
     prisma.cartItem.findMany.mockResolvedValue([]);
     prisma.productView.findMany.mockResolvedValue([]);
-    await service.list(home, 'u1');
+    await service.list(home, { userId: 'u1' });
     expect(engine.recommend).not.toHaveBeenCalled();
   });
 
@@ -185,7 +188,7 @@ describe('picks for a shopper', () => {
       ...settings,
       featuredEnabled: false,
     });
-    const page = await service.list(home, 'u1');
+    const page = await service.list(home, { userId: 'u1' });
     expect(page.items.slice(0, 2).map((p) => p.id)).toEqual(['f1', 'f2']);
   });
 
