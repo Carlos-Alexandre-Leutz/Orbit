@@ -2,6 +2,7 @@
 
 import { useRouter } from 'next/navigation';
 import { ChangeEvent, useState } from 'react';
+import { isXlsx, MAX_SHEET_BYTES, rowsToCsv } from '@/lib/spreadsheet';
 import { useT } from './I18nProvider';
 
 interface Row {
@@ -29,7 +30,7 @@ interface Result {
 
 const money = (cents: number) => `$${(cents / 100).toFixed(2)}`;
 
-/** Reads a CSV file in the browser, asks the server to check it, and imports only after the seller says so. */
+/** Reads a CSV or .xlsx file in the browser, asks the server to check it, and imports only after the seller says so. */
 export function ProductImport() {
   const router = useRouter();
   const t = useT();
@@ -75,7 +76,23 @@ export function ProductImport() {
     setPreview(null);
     setResult(null);
     if (!file) return;
-    const text = await file.text();
+    let text: string;
+    if (isXlsx(file)) {
+      if (file.size > MAX_SHEET_BYTES) {
+        setError(t('import.xlsxTooBig'));
+        return;
+      }
+      try {
+        // Loaded only when a spreadsheet is chosen, so the library is not part of every page.
+        const { default: readXlsxFile } = await import('read-excel-file');
+        text = rowsToCsv(await readXlsxFile(file));
+      } catch {
+        setError(t('import.xlsxError'));
+        return;
+      }
+    } else {
+      text = await file.text();
+    }
     setCsv(text);
     const data = await call('preview', text);
     if (data) setPreview(data);
@@ -94,7 +111,7 @@ export function ProductImport() {
     <div className="space-y-4">
       <input
         type="file"
-        accept=".csv,text/csv"
+        accept=".csv,text/csv,.xlsx"
         onChange={onFile}
         disabled={busy}
         aria-label={t('import.fileLabel')}
@@ -174,16 +191,18 @@ export function ProductImport() {
       {result && (
         <section className="space-y-2 text-sm">
           <p className="font-semibold text-green-400">
-            {t(
-              result.created === 1 ? 'import.done.one' : 'import.done.other',
-              { count: result.created },
-            )}
+            {t(result.created === 1 ? 'import.done.one' : 'import.done.other', {
+              count: result.created,
+            })}
           </p>
           {result.failed.length > 0 && (
             <ul className="list-disc pl-5 text-red-400">
               {result.failed.map((f) => (
                 <li key={f.line}>
-                  {t('import.lineMessage', { line: f.line, message: f.message })}
+                  {t('import.lineMessage', {
+                    line: f.line,
+                    message: f.message,
+                  })}
                 </li>
               ))}
             </ul>

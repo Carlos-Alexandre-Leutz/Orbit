@@ -84,13 +84,16 @@ describe('customer tools', () => {
     const output = (await tools['catalog.search'].run(input, ctx)) as {
       products: object[];
     };
-    expect(deps.products.list).toHaveBeenCalledWith({
-      q: 'shoe',
-      store: undefined,
-      category: undefined,
-      pageSize: 5,
-      inStock: true,
-    });
+    expect(deps.products.list).toHaveBeenCalledWith(
+      {
+        q: 'shoe',
+        store: undefined,
+        category: undefined,
+        pageSize: 5,
+        inStock: true,
+      },
+      { publicOnly: true },
+    );
     expect(output.products[0]).toEqual({
       id: PRODUCT,
       storeId: STORE,

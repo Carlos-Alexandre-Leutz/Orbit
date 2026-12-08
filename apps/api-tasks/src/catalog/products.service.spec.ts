@@ -165,6 +165,28 @@ describe('ProductsService', () => {
     });
   });
 
+  it('shows nothing of a draft or suspended store to the public', async () => {
+    await service.list({ store: 'loja-x' }, { publicOnly: true });
+    expect(prisma.product.findMany.mock.calls[0][0].where).toEqual({
+      active: true,
+      store: { slug: 'loja-x', published: true, suspendedAt: null },
+    });
+    await service.list({}, { publicOnly: true });
+    expect(prisma.product.findMany.mock.calls[1][0].where).toEqual({
+      active: true,
+      store: { published: true, suspendedAt: null },
+    });
+  });
+
+  it('reads one product of an open store only, for the public', async () => {
+    await service.get('p1', { publicOnly: true });
+    expect(prisma.product.findFirst.mock.calls[0][0].where).toEqual({
+      id: 'p1',
+      active: true,
+      store: { published: true, suspendedAt: null },
+    });
+  });
+
   it('treats a product of another store as not found, on update and on remove', async () => {
     prisma.product.findFirst.mockResolvedValue(null);
     await expect(
