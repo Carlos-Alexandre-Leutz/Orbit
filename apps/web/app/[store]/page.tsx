@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation';
 import { ProductCard } from '@/components/ProductCard';
 import { BenefitsStrip } from '@/components/BenefitsStrip';
 import { StoreHero } from '@/components/StoreHero';
+import { sessionToken } from '@/lib/auth';
 import { bffRequest, messageOf } from '@/lib/bff';
 import {
   PAGE_SIZE,
@@ -43,8 +44,11 @@ export default async function StorePage({
   if (!store) notFound();
   const base = `/${store.slug}`;
   const params = parseCatalogParams(await searchParams);
+  const token = await sessionToken();
   const [products, categories] = await Promise.all([
     bffRequest<ProductPage>('/products', {
+      // The session lets the store pick products for this shopper; everyone else gets the same page.
+      token,
       query: {
         store: store.slug,
         q: params.q,

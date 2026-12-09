@@ -2,8 +2,9 @@ import Link from 'next/link';
 import {
   ConsentToggle,
   DeleteAccountButton,
+  PersonalizeToggle,
 } from '@/components/AccountControls';
-import { getJoinedStores } from '@/lib/account';
+import { getJoinedStores, getPersonalize } from '@/lib/account';
 import { formatPrice } from '@/lib/catalog';
 import { requireCustomer } from '@/lib/guard';
 import { getAllOrders } from '@/lib/orders';
@@ -31,9 +32,10 @@ function groupByStore(orders: Order[]) {
 export default async function AccountPage() {
   const user = await requireCustomer('/account');
   const [t, locale] = await Promise.all([getT(), getLocale()]);
-  const [orders, joined] = await Promise.all([
+  const [orders, joined, personalize] = await Promise.all([
     getAllOrders(),
     getJoinedStores(),
+    getPersonalize(),
   ]);
 
   return (
@@ -107,6 +109,12 @@ export default async function AccountPage() {
             />
           ))
         )}
+      </section>
+
+      <section className="space-y-3">
+        <h2 className="text-xl font-semibold">{t('account.personalizeTitle')}</h2>
+        <p className="text-sm text-gray-400">{t('account.personalizeInfo')}</p>
+        <PersonalizeToggle initial={personalize} />
       </section>
 
       <section className="space-y-3">

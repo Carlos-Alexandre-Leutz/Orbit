@@ -12,6 +12,7 @@ import type { AuthenticatedRequest } from '../auth/authenticated-user';
 import { Auth } from '../auth/roles.decorator';
 import { ConversationMemory } from '../memory/conversation-memory';
 import { ConsentDto } from './dto/consent.dto';
+import { PreferencesDto } from './dto/preferences.dto';
 import { CustomersService } from './customers.service';
 
 /** The shopping account of the logged-in user (a seller shops too), valid in every store. */
@@ -39,6 +40,19 @@ export class AccountController {
       slug,
       body.marketingConsent,
     );
+  }
+
+  @Get('preferences')
+  preferences(@Req() request: AuthenticatedRequest) {
+    return this.customers.preferencesOf(request.user.id);
+  }
+
+  @Patch('preferences')
+  setPreferences(
+    @Req() request: AuthenticatedRequest,
+    @Body() body: PreferencesDto,
+  ) {
+    return this.customers.setPersonalize(request.user.id, body.personalize);
   }
 
   @Delete()

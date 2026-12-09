@@ -117,6 +117,7 @@ describe('RetentionService', () => {
       toolRun: { deleteMany: count(3) },
       approval: { deleteMany: count(4) },
       llmCall: { deleteMany: count(5) },
+      productView: { deleteMany: count(6) },
     };
     return { prisma, service: new RetentionService(prisma as never) };
   }
@@ -129,6 +130,7 @@ describe('RetentionService', () => {
       toolRuns: 3,
       approvals: 4,
       llmCalls: 5,
+      productViews: 6,
     });
   });
 

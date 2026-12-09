@@ -22,6 +22,7 @@ O redator (`privacy/redactor.ts`) troca por uma etiqueta o que parece e-mail, te
 | Registros de execução de ferramentas (idempotência) | apagar os concluídos ou falhos | 90 | `RETENTION_TOOL_RUN_DAYS` |
 | Aprovações já decididas ou vencidas (com a entrada da chamada, que pode ter endereço) | apagar | 180 | `RETENTION_APPROVAL_DAYS` |
 | Registros de chamadas ao modelo | apagar | 90 | `RETENTION_LLM_CALL_DAYS` |
+| Visitas a páginas de produto de quem está conectado (alimentam o "Para você" daquela loja) | apagar; também apagadas quando a pessoa desliga a personalização ou apaga a conta | 90 | `RETENTION_PRODUCT_VIEW_DAYS` |
 | Conversas com o agente | TTL do MongoDB | 30 | `CONVERSATION_TTL_DAYS` |
 | Log de auditoria | **guardar** (só inserção, dados já redigidos) | — | — |
 | Pedidos, endereços usados e notas | **guardar**: são registro fiscal e de venda; apagar a conta de quem comprou anonimiza, não apaga o pedido | — | — |

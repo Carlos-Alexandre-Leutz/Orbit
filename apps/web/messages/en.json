@@ -904,5 +904,13 @@
   "panel.featured.add": "Add a product",
   "panel.featured.search": "Search your products",
   "panel.featured.addOne": "Add",
-  "panel.featured.noMatch": "No product to add."
+  "panel.featured.noMatch": "No product to add.",
+  "account.personalizeTitle": "Personalize what I see",
+  "account.personalizeInfo": "A store can put first the products that match what you looked at, put in the cart and bought in that store. Each store only uses its own history, and only you see it. Turning this off deletes the product views kept so far.",
+  "account.personalizeLabel": "Pick products for me in the stores",
+  "account.personalizeFailed": "Could not save your choice. Try again.",
+  "panel.forYou.enabled": "Also mix in products picked for each shopper",
+  "panel.forYou.count": "How many to mix in",
+  "panel.forYou.info": "For a signed-in shopper, products that match what they looked at, put in the cart and bought in your store are mixed with yours, one after the other, with no label. Shoppers who turned it off, and visitors, only see yours.",
+  "privacy.s2.p7": "- Browsing in a store: while you are signed in, the product pages you open there, which with your cart and orders are used to pick products for you in that same store. The views are kept for 90 days. You can turn this off in your account, which deletes them."
 }

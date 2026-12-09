@@ -27,6 +27,9 @@ export interface OwnStore {
   /** Whether the featured products (or the best sellers) come first on the store home, and how many. */
   featuredEnabled: boolean;
   featuredCount: number;
+  /** The same for the picks for each shopper. */
+  forYouEnabled: boolean;
+  forYouCount: number;
   /** "stripe" or "mercadopago" once the seller connected one; the secrets are never sent back. */
   paymentProvider: string | null;
   paymentPublicKey: string | null;

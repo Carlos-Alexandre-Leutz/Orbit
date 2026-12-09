@@ -24,6 +24,8 @@ export default async function PanelFeaturedPage() {
           products={products.data.items}
           enabled={store.featuredEnabled}
           count={store.featuredCount}
+          forYouEnabled={store.forYouEnabled}
+          forYouCount={store.forYouCount}
         />
       ) : (
         <p role="alert" className="text-red-400">

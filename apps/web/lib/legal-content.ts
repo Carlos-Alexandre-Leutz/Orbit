@@ -20,7 +20,7 @@ export const TERMS_SECTIONS: LegalSectionKeys[] = [
 
 export const PRIVACY_SECTIONS: LegalSectionKeys[] = [
   { title: 'privacy.s1.title', body: ['privacy.s1.p1', 'privacy.s1.p2'] },
-  { title: 'privacy.s2.title', body: ['privacy.s2.p1', 'privacy.s2.p2', 'privacy.s2.p3', 'privacy.s2.p4', 'privacy.s2.p5', 'privacy.s2.p6'] },
+  { title: 'privacy.s2.title', body: ['privacy.s2.p1', 'privacy.s2.p2', 'privacy.s2.p3', 'privacy.s2.p4', 'privacy.s2.p5', 'privacy.s2.p7', 'privacy.s2.p6'] },
   { title: 'privacy.s3.title', body: ['privacy.s3.p1', 'privacy.s3.p2', 'privacy.s3.p3', 'privacy.s3.p4'] },
   { title: 'privacy.s4.title', body: ['privacy.s4.p1', 'privacy.s4.p2', 'privacy.s4.p3'] },
   { title: 'privacy.s5.title', body: ['privacy.s5.p1'] },

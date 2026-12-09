@@ -12,6 +12,8 @@ import {
   Query,
   Req,
 } from '@nestjs/common';
+import { JwtService } from '@nestjs/jwt';
+import type { Request } from 'express';
 import type { AuthenticatedRequest } from '../auth/authenticated-user';
 import { Auth } from '../auth/roles.decorator';
 import { StoresService } from '../stores/stores.service';
@@ -26,11 +28,28 @@ export class ProductsController {
   constructor(
     private readonly products: ProductsService,
     private readonly stores: StoresService,
+    private readonly jwt: JwtService,
   ) {}
 
+  /** Public. A signed-in shopper is recognised only to pick products for them; a bad token is just "nobody". */
   @Get()
-  list(@Query() query: ListProductsDto) {
-    return this.products.list(query, { publicOnly: true });
+  async list(@Req() request: Request, @Query() query: ListProductsDto) {
+    const userId = await this.shopperId(request);
+    return this.products.list(query, {
+      publicOnly: true,
+      ...(userId ? { userId } : {}),
+    });
+  }
+
+  private async shopperId(request: Request) {
+    const [scheme, token] = (request.headers.authorization ?? '').split(' ');
+    if (scheme !== 'Bearer' || !token) return undefined;
+    try {
+      const payload = await this.jwt.verifyAsync<{ sub?: string }>(token);
+      return payload.sub;
+    } catch {
+      return undefined;
+    }
   }
 
   // The seller's own products, drafts included: the public list shows nothing of a store that is not open.
@@ -48,6 +67,17 @@ export class ProductsController {
   @Get(':id')
   get(@Param('id', ParseUUIDPipe) id: string) {
     return this.products.get(id, { publicOnly: true });
+  }
+
+  // A signed-in shopper opened the page of a product; it only feeds the picks for that shopper.
+  @Post(':id/view')
+  @HttpCode(204)
+  @Auth('CUSTOMER', 'SELLER')
+  async view(
+    @Req() request: AuthenticatedRequest,
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
+    await this.products.recordView(request.user.id, id);
   }
 
   // Only a seller writes products, and only in the store that seller owns.
