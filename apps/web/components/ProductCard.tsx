@@ -33,6 +33,7 @@ export async function ProductCard({ product }: { product: Product }) {
           <img
             src={imageSrc(product.imageIds[0])}
             alt={product.name}
+            loading="lazy"
             className="aspect-[4/5] w-full object-cover transition-transform duration-300 group-hover:scale-105"
           />
         ) : (
@@ -65,10 +66,10 @@ export async function ProductCard({ product }: { product: Product }) {
         </span>
       ) : (
         <Link
-          href={href}
+          href={`/${product.store.slug}/checkout?buyNow=${encodeURIComponent(product.id)}&quantity=1`}
           className="mt-3 block rounded bg-blue-600 py-2 text-center text-sm font-semibold uppercase tracking-wide text-white hover:bg-blue-700"
         >
-          {t('product.buy')}
+          {t('cart.buyNow')}
         </Link>
       )}
     </li>

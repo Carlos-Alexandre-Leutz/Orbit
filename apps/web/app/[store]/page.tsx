@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
+import { PhoneFeed } from '@/components/PhoneFeed';
 import { ProductCard } from '@/components/ProductCard';
 import { BenefitsStrip } from '@/components/BenefitsStrip';
 import { StoreHero } from '@/components/StoreHero';
@@ -45,6 +46,9 @@ export default async function StorePage({
   const base = `/${store.slug}`;
   const params = parseCatalogParams(await searchParams);
   const token = await sessionToken();
+  // The plain list (no search, filter or chosen sort) is the one with the seller's and the shopper's picks first.
+  const plainList =
+    !params.q && !params.category && !params.inStock && params.sort === 'name';
   const [products, categories] = await Promise.all([
     bffRequest<ProductPage>('/products', {
       // The session lets the store pick products for this shopper; everyone else gets the same page.
@@ -56,10 +60,7 @@ export default async function StorePage({
         inStock: params.inStock ? 'true' : undefined,
         sort: params.sort,
         // The seller's featured products come first, but only when the customer did not look for anything.
-        featuredFirst:
-          !params.q && !params.category && !params.inStock && params.sort === 'name'
-            ? 'true'
-            : undefined,
+        featuredFirst: plainList ? 'true' : undefined,
         page: String(params.page),
         pageSize: String(PAGE_SIZE),
       },
@@ -68,6 +69,10 @@ export default async function StorePage({
   ]);
 
   const pages = products.ok ? pageCount(products.data.total, PAGE_SIZE) : 1;
+  // On a phone the first page of the plain list becomes a full-screen feed; the grid stays for the computer,
+  // for reduced motion and for every search, filter or later page.
+  const phoneFeed =
+    plainList && params.page === 1 && products.ok && products.data.items.length > 0;
 
   const categoryName = categories.find((c) => c.slug === params.category)?.name;
   const title = params.q
@@ -172,17 +177,33 @@ export default async function StorePage({
               : t('store.noProducts')}
           </p>
         ) : (
-          <ul className={GRID_CLASS[templateOf(store.template)]}>
-            {products.data.items.map((product) => (
-              <ProductCard key={product.id} product={product} />
-            ))}
-          </ul>
+          <>
+            <div className={phoneFeed ? 'hidden md:block motion-reduce:block' : ''}>
+              <ul className={GRID_CLASS[templateOf(store.template)]}>
+                {products.data.items.map((product) => (
+                  <ProductCard key={product.id} product={product} />
+                ))}
+              </ul>
+            </div>
+            {phoneFeed && (
+              <div className="md:hidden motion-reduce:hidden">
+                <PhoneFeed
+                  store={store.slug}
+                  initial={products.data.items}
+                  total={products.data.total}
+                  pageSize={PAGE_SIZE}
+                  featuredFirst
+                  signedIn={Boolean(token)}
+                />
+              </div>
+            )}
+          </>
         )}
 
         {pages > 1 && (
           <nav
             aria-label={t('store.pages')}
-            className="flex items-center justify-between text-sm"
+            className={`items-center justify-between text-sm ${phoneFeed ? 'hidden md:flex motion-reduce:flex' : 'flex'}`}
           >
             {params.page > 1 ? (
               <Link

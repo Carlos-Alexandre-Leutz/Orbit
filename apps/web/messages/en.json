@@ -914,5 +914,13 @@
   "panel.forYou.info": "For a signed-in shopper, products that match what they looked at, put in the cart and bought in your store are mixed with yours, one after the other, with no label. Shoppers who turned it off, and visitors, only see yours.",
   "privacy.s2.p7": "- Browsing in a store: while you are signed in, the product pages you open there, which with your cart and orders are used to pick products for you in that same store. The views are kept for 90 days. You can turn this off in your account, which deletes them.",
   "cart.buyNow": "Buy now",
-  "checkout.buyNowNote": "You are buying only this product. Your cart stays as it is."
+  "checkout.buyNowNote": "You are buying only this product. Your cart stays as it is.",
+  "feed.region": "Products",
+  "feed.hint": "Swipe up to see more",
+  "feed.open": "Open {name}",
+  "feed.photos": "{count} photos",
+  "feed.showMore": "Show more",
+  "feed.loading": "Loading...",
+  "feed.retry": "Could not load. Try again",
+  "feed.end": "That is all for now"
 }
