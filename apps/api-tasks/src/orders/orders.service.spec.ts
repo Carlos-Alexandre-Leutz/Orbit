@@ -26,7 +26,7 @@ describe('OrdersService', () => {
   const tx = {
     $queryRaw: jest.fn(),
     cartItem: { findMany: jest.fn(), deleteMany: jest.fn() },
-    product: { updateMany: jest.fn(), update: jest.fn() },
+    product: { updateMany: jest.fn(), update: jest.fn(), findFirst: jest.fn() },
     order: { create: jest.fn(), updateMany: jest.fn() },
     store: { findUniqueOrThrow: jest.fn() },
   };
@@ -85,6 +85,99 @@ describe('OrdersService', () => {
         items: data.items.create,
       }),
     );
+  });
+
+  describe('createBuyNow', () => {
+    const item = { productId: 'p1', quantity: 2 };
+
+    it('orders only that product, takes its stock and never touches the cart', async () => {
+      tx.product.findFirst.mockResolvedValue(product());
+      const order = await service.createBuyNow(
+        'u1',
+        's1',
+        item,
+        undefined,
+        'SHIPPING',
+        ADDRESS,
+      );
+      expect(order).toMatchObject({ totalCents: 3490 * 2 });
+      expect(tx.product.findFirst).toHaveBeenCalledWith({
+        where: { id: 'p1', storeId: 's1' },
+      });
+      expect(tx.product.updateMany).toHaveBeenCalledWith({
+        where: { id: 'p1', active: true, stock: { gte: 2 } },
+        data: { stock: { decrement: 2 } },
+      });
+      // The cart is neither locked, nor read, nor emptied.
+      expect(prisma.cart.findUnique).not.toHaveBeenCalled();
+      expect(tx.$queryRaw).not.toHaveBeenCalled();
+      expect(tx.cartItem.findMany).not.toHaveBeenCalled();
+      expect(tx.cartItem.deleteMany).not.toHaveBeenCalled();
+    });
+
+    it('answers "not available" for a product of another store or one that is gone', async () => {
+      tx.product.findFirst.mockResolvedValue(null);
+      expect(
+        await code(
+          service.createBuyNow(
+            'u1',
+            's1',
+            item,
+            undefined,
+            'SHIPPING',
+            ADDRESS,
+          ),
+        ),
+      ).toMatchObject({ code: 'UNAVAILABLE' });
+      expect(tx.order.create).not.toHaveBeenCalled();
+    });
+
+    it('refuses when there is not enough stock, and keeps nothing', async () => {
+      tx.product.findFirst.mockResolvedValue(product());
+      tx.product.updateMany.mockResolvedValue({ count: 0 });
+      expect(
+        await code(
+          service.createBuyNow(
+            'u1',
+            's1',
+            item,
+            undefined,
+            'SHIPPING',
+            ADDRESS,
+          ),
+        ),
+      ).toMatchObject({ code: 'NOT_ENOUGH_STOCK' });
+      expect(tx.order.create).not.toHaveBeenCalled();
+    });
+
+    it('returns the order a retry with the same key already created', async () => {
+      prisma.order.findUnique.mockResolvedValue({
+        id: 'o9',
+        status: 'PENDING_PAYMENT',
+        currency: 'USD',
+        totalCents: 1,
+        items: [],
+      });
+      const order = await service.createBuyNow(
+        'u1',
+        's1',
+        item,
+        'key-12345678',
+        'SHIPPING',
+        ADDRESS,
+      );
+      expect(order).toMatchObject({ id: 'o9' });
+      expect(tx.product.findFirst).not.toHaveBeenCalled();
+    });
+
+    it('still needs an address for a shipped order', async () => {
+      tx.product.findFirst.mockResolvedValue(product());
+      expect(
+        await code(
+          service.createBuyNow('u1', 's1', item, undefined, 'SHIPPING'),
+        ),
+      ).toMatchObject({ code: 'ADDRESS_REQUIRED' });
+    });
   });
 
   describe('createFromCart', () => {

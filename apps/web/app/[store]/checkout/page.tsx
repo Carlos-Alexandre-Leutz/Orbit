@@ -3,7 +3,7 @@ import { notFound } from 'next/navigation';
 import { PlaceOrderButton } from '@/components/PlaceOrderButton';
 import { requireCustomer } from '@/lib/guard';
 import { getStore } from '@/lib/stores';
-import { getCart } from '@/lib/cart';
+import { getBuyNow, getCart } from '@/lib/cart';
 import { getSavedAddresses } from '@/lib/orders';
 import { formatPrice } from '@/lib/catalog';
 import { getT } from '@/lib/i18n/server';
@@ -12,18 +12,36 @@ export async function generateMetadata() {
   return { title: (await getT())('meta.checkout-orbit') };
 }
 
+const first = (value: string | string[] | undefined) =>
+  (Array.isArray(value) ? value[0] : value) ?? '';
+
 export default async function CheckoutPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ store: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const { store: slug } = await params;
+  const query = await searchParams;
   const t = await getT();
-  await requireCustomer(`/${slug}/checkout`);
+  // "Buy now" brings the product in the address; the sign-in returns here with it.
+  const buyNowId = first(query.buyNow);
+  const quantityParam = Number.parseInt(first(query.quantity), 10);
+  const quantity =
+    Number.isInteger(quantityParam) && quantityParam >= 1 && quantityParam <= 99
+      ? quantityParam
+      : 1;
+  await requireCustomer(
+    buyNowId
+      ? `/${slug}/checkout?buyNow=${encodeURIComponent(buyNowId)}&quantity=${quantity}`
+      : `/${slug}/checkout`,
+  );
   const store = await getStore(slug);
   if (!store) notFound();
-  const cart = await getCart(store.slug);
   const savedAddresses = await getSavedAddresses();
+  const buyNow = buyNowId ? await getBuyNow(store.slug, buyNowId, quantity) : null;
+  const cart = buyNowId ? buyNow : await getCart(store.slug);
 
   if (!cart) {
     return (
@@ -39,6 +57,9 @@ export default async function CheckoutPage({
   return (
     <main className="mx-auto w-full max-w-4xl flex-1 space-y-6 px-4 py-8">
       <h1 className="text-2xl font-bold">{t('checkout.title', { name: store.name })}</h1>
+      {buyNowId && (
+        <p className="text-sm text-gray-400">{t('checkout.buyNowNote')}</p>
+      )}
       {lines.length === 0 ? (
         <div className="space-y-3">
           <p>{t('checkout.nothing')}</p>
@@ -80,6 +101,7 @@ export default async function CheckoutPage({
             store={store.slug}
             itemsCents={cart.totalCents}
             savedAddresses={savedAddresses}
+            {...(buyNowId ? { buyNow: { productId: buyNowId, quantity } } : {})}
             rules={{
               shippingFlatCents: store.shippingFlatCents,
               freeShippingOverCents: store.freeShippingOverCents,

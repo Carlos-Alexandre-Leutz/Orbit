@@ -99,6 +99,18 @@ export function AddToCart({
         >
           {busy ? t('cart.adding') : t('cart.add')}
         </button>
+        <button
+          type="button"
+          onClick={() =>
+            router.push(
+              `/${store}/checkout?buyNow=${encodeURIComponent(productId)}&quantity=${quantity}`,
+            )
+          }
+          disabled={busy}
+          className="rounded bg-blue-600 px-4 py-2 text-white hover:bg-blue-700 disabled:opacity-60"
+        >
+          {t('cart.buyNow')}
+        </button>
       </div>
       {message && (
         <p
