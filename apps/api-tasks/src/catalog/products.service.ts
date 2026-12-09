@@ -1,8 +1,10 @@
 import {
   BadRequestException,
   ConflictException,
+  Inject,
   Injectable,
   NotFoundException,
+  Optional,
 } from '@nestjs/common';
 import { OrderStatus, Prisma } from '@prisma/client';
 import { ImageStorage } from '../images/image-storage';
@@ -11,6 +13,7 @@ import { CreateProductDto } from './dto/create-product.dto';
 import { ListProductsDto, ProductSort } from './dto/list-products.dto';
 import { SetFeaturedDto } from './dto/set-featured.dto';
 import {
+  RECOMMENDATION_ENGINE,
   type RecommendationEngine,
   RulesRecommendationEngine,
   type Signal,
@@ -70,6 +73,8 @@ export class ProductsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly images: ImageStorage,
+    @Optional()
+    @Inject(RECOMMENDATION_ENGINE)
     private readonly engine: RecommendationEngine = new RulesRecommendationEngine(),
   ) {}
 
