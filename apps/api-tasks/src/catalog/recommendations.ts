@@ -37,6 +37,9 @@ export interface RecommendationInput {
   limit: number;
 }
 
+/** Nest injection token: an interface does not exist at run time, so the engine is asked for by this. */
+export const RECOMMENDATION_ENGINE = Symbol('RECOMMENDATION_ENGINE');
+
 export interface RecommendationEngine {
   /** The ids of the best candidates for this shopper, best first; empty when there is nothing to go on. */
   recommend(input: RecommendationInput): string[];
