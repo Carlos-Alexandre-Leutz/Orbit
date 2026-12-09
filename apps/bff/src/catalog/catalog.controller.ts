@@ -8,6 +8,7 @@ import {
   Param,
   Patch,
   Post,
+  Put,
   Query,
 } from '@nestjs/common';
 import { HttpService } from '@nestjs/axios';
@@ -112,6 +113,23 @@ export class CatalogController {
       body,
       authorization,
       fallback: 'Erro ao criar o produto',
+    });
+  }
+
+  @Put('products/featured')
+  @ApiBearerAuth()
+  @ApiOperation({
+    summary: 'Set the featured products of my store, in order (seller)',
+  })
+  @ApiResponse({ status: 200 })
+  setFeatured(
+    @Body() body: { productIds: string[] },
+    @Headers('authorization') authorization?: string,
+  ) {
+    return callStoreApi(this.http, 'put', '/products/featured', {
+      body,
+      authorization,
+      fallback: 'Could not save the featured products',
     });
   }
 

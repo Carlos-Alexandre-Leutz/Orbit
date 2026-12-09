@@ -49,6 +49,8 @@ export interface StoreLook {
   deliveryByState: unknown;
   paymentMethods: string[];
   highlights: unknown;
+  featuredEnabled: boolean;
+  featuredCount: number;
   paymentProvider: string | null;
   paymentPublicKey: string | null;
   /** On the database row; `suspended` is what the API shows instead. */
@@ -79,6 +81,8 @@ export function presentStore(store: StoreLook): StoreLook {
     deliveryByState: store.deliveryByState,
     paymentMethods: store.paymentMethods,
     highlights: Array.isArray(store.highlights) ? store.highlights : [],
+    featuredEnabled: store.featuredEnabled,
+    featuredCount: store.featuredCount,
     // Only the public key: the secrets stay encrypted in the database and are never read back.
     paymentProvider: store.paymentProvider,
     paymentPublicKey: store.paymentPublicKey,
@@ -338,6 +342,8 @@ export class StoresService {
         highlights: data.highlights
           ? uniqueHighlights(data.highlights)
           : undefined,
+        featuredEnabled: data.featuredEnabled,
+        featuredCount: data.featuredCount,
       },
     });
     // A picture that was replaced or taken off is deleted unless something else still shows it.

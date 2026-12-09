@@ -11,6 +11,8 @@ export interface Product {
   priceCents: number;
   stock: number;
   active: boolean;
+  /** Its place among the seller's featured products (1 is the first); null when it is not featured. */
+  featuredPosition?: number | null;
   /** Ids of its pictures, in gallery order; the first one is the cover. */
   imageIds: string[];
   category: Category;

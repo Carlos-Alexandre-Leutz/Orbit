@@ -119,6 +119,9 @@ model Store {
   trialEndsAt        DateTime?
   // What the seller shows in the strip under the banner: [{ id, text? }], at most four (see store-config.ts).
   highlights   Json    @default("[]")
+  // The products the seller put first on the store home (see PBI-83): whether they are shown and how many at most.
+  featuredEnabled Boolean @default(true)
+  featuredCount   Int     @default(10)
   ownerId     String   @unique
   owner       User     @relation(fields: [ownerId], references: [id], onDelete: Restrict)
   products    Product[]
@@ -158,6 +161,8 @@ model Product {
   // Money is kept in cents so no rounding error can appear; the store has one currency.
   priceCents  Int
   stock       Int      @default(0)
+  // The place among the seller's featured products (1 is the first); null when the product is not featured.
+  featuredPosition Int?
   // Removing a product only hides it: past and future orders keep pointing at it.
   active      Boolean  @default(true)
   // The ids of its images, in the order of the gallery (the first one is the cover of the card).

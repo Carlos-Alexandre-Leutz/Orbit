@@ -51,6 +51,11 @@ export default async function StorePage({
         category: params.category,
         inStock: params.inStock ? 'true' : undefined,
         sort: params.sort,
+        // The seller's featured products come first, but only when the customer did not look for anything.
+        featuredFirst:
+          !params.q && !params.category && !params.inStock && params.sort === 'name'
+            ? 'true'
+            : undefined,
         page: String(params.page),
         pageSize: String(PAGE_SIZE),
       },

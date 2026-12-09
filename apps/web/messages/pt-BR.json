@@ -887,5 +887,22 @@
   "common.error.invalidRequest": "Requisição inválida",
   "common.error.signInFirst": "Entre primeiro",
   "common.error.notFound": "Não encontrado",
-  "image.onlyTypes": "Só imagens PNG, JPEG ou WebP são aceitas"
+  "image.onlyTypes": "Só imagens PNG, JPEG ou WebP são aceitas",
+  "meta.featured-seller-panel-orbit": "Produtos em destaque | Painel do lojista | Orbit",
+  "panel.nav.featured": "Produtos em destaque",
+  "panel.featured.title": "Produtos em destaque",
+  "panel.featured.intro": "Escolha os produtos que aparecem primeiro na página inicial da loja, na ordem que quiser. O cliente os vê como o começo da lista de produtos, sem nada que os marque. Só aparecem quando o cliente não buscou, não filtrou nem escolheu uma ordem.",
+  "panel.featured.enabled": "Mostrar estes produtos primeiro na página inicial da loja",
+  "panel.featured.count": "Quantos mostrar",
+  "panel.featured.fallback": "Se você não escolher nenhum, os mais vendidos dos últimos 30 dias vêm primeiro. Produtos sem estoque são pulados.",
+  "panel.featured.chosen": "Escolhidos: {count} de {max}",
+  "panel.featured.none": "Nenhum produto escolhido ainda.",
+  "panel.featured.soldOut": "Sem estoque",
+  "panel.featured.moveUp": "Subir {name}",
+  "panel.featured.moveDown": "Descer {name}",
+  "panel.featured.remove": "Tirar {name} dos destaques",
+  "panel.featured.add": "Adicionar um produto",
+  "panel.featured.search": "Buscar nos seus produtos",
+  "panel.featured.addOne": "Adicionar",
+  "panel.featured.noMatch": "Nenhum produto para adicionar."
 }

@@ -84,6 +84,9 @@ export const PAYMENT_KEY_FORMATS: Record<
   },
 };
 
+/** How many featured products a store can put first on its home. */
+export const MAX_FEATURED = 10;
+
 /** How many banners a store can show in the carousel at the top of its page. */
 export const MAX_BANNERS = 5;
 

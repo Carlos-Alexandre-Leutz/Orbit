@@ -482,6 +482,22 @@ The basic online-store platform that the agent work sits on: sellers sign up and
 ### PBI-81 [F1] Storefront hardening
 - T: Document the hardening (PBI-81.md and the project state)
 
+### PBI-83 [F1] Featured products on the store home
+Plan in [`ideas/produtos-em-destaque.md`](ideas/produtos-em-destaque.md). Not to be confused with the benefits strip that the code already calls "highlights". The picks are not a section: they are the first products of the store's own list, with no heading.
+- T: Add the seller's featured products to the order of the store home, with the panel to pick them, tests, messages and docs
+
+### PBI-84 [F1] Picks for each shopper on the store home
+Plan in [`ideas/produtos-em-destaque.md`](ideas/produtos-em-destaque.md). Builds on PBI-83: the shopper's picks are mixed with the seller's picks in the same list, with no heading and no tag. Uses only the data of that store.
+- T: Add picks for each shopper, mixed with the seller's picks on the store home, with views, scorer, account switch, offline comparison, tests and docs
+
+### PBI-85 [F1] Buy now
+Plan in [`ideas/produtos-em-destaque.md`](ideas/produtos-em-destaque.md).
+- T: Add a "Buy now" button that checks out only that item, with tests, messages and docs
+
+### PBI-86 [F1] Full-screen product feed on phones
+Plan in [`ideas/produtos-em-destaque.md`](ideas/produtos-em-destaque.md). Inside each store only, in the same order as the store home.
+- T: Build the full-screen product feed for phones, checked on a phone, with tests, messages and docs
+
 ## E16. Seller acquisition agent [cut]
 
 An agent that finds possible sellers on the internet, builds a demo store for each one, and invites them by e-mail with a link to claim the store and start the free month. Planning first: nothing is sent to anyone until the plan, the consent rules and the owner's approval of each batch exist. Decisions in [`ideas/seller-acquisition-agent.md`](ideas/seller-acquisition-agent.md).
