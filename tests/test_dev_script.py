@@ -29,6 +29,12 @@ class DevScriptTests(unittest.TestCase):
         self.assertIn("has_internet", text)
         self.assertLess(text.index('if ! has_internet "${DC[@]}"'), text.index("2/4 API"))
 
+    def test_start_runs_net_before_up(self):
+        self.assertIn("scripts/dev start", run("help").stdout)
+        text = DEV.read_text(encoding="utf-8")
+        body = text[text.index("cmd_start() {") :]
+        self.assertLess(body.index('"$self" net'), body.rindex('"$self" up'))
+
     def classify(self, *paths):
         result = run("classify", stdin="\n".join(paths) + "\n")
         self.assertEqual(result.returncode, 0, result.stderr)

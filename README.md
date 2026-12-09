@@ -35,9 +35,10 @@ must be filled in first (see the `SERVICES` list in `index.html`).
 ```bash
 cp .env.example .env
 
-# To start the containers, just run the script below. It brings everything up in the right
-# dependency order (database, API, BFF, web) and reloads the code on save. With `--built` it uses the built images.
-scripts/dev up
+# To start the containers, just run the script below. It fixes the Docker firewall rules (it asks for your sudo
+# password) and then brings everything up in the right dependency order (database, API, BFF, web), reloading
+# the code on save. With `--built` it uses the built images.
+scripts/dev start
 
 # Build the images and start the whole stack without the script (plain Docker Compose):
 docker compose up -d --build --wait

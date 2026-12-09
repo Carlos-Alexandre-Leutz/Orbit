@@ -5,6 +5,7 @@
 #   scripts/dev pr "feat: message" [paths] branch, commit, push and open a pull request to staging
 #   scripts/dev up [--built]               start the Docker stack in dependency order, reloading on save (the owner runs it)
 #   scripts/dev net                        let the Orbit containers reach the internet again (firewall rules; needs sudo; the owner runs it)
+#   scripts/dev start [--built]            net, then up: the one command to bring the stack up (asks for your sudo password; the owner runs it)
 #   scripts/dev classify                   read paths on stdin, print the checks they need (used by the tests)
 #   scripts/dev help
 #
@@ -252,11 +253,25 @@ cmd_up() {
   echo "Stack is up: web http://localhost:3000, BFF http://localhost:3001, API http://localhost:3002"
 }
 
+# The one command to start the stack: the firewall rules (`net`) and then `up`. The Docker network only exists
+# after a first `up`, so when it is missing that first `up` runs alone; it may stop at the internet check, and
+# the `net` and `up` that follow finish the job.
+cmd_start() {
+  local self="${BASH_SOURCE[0]}"
+  if ! docker network inspect orbit_default >/dev/null 2>&1; then
+    echo "First run: creating the Docker network (a stop at the internet check is expected)."
+    if "$self" up "$@"; then return 0; fi
+  fi
+  "$self" net
+  "$self" up "$@"
+}
+
 case "${1:-help}" in
   test) cmd_test ;;
   pr) shift; cmd_pr "$@" ;;
   up) shift; cmd_up "$@" ;;
   net) cmd_net ;;
+  start) shift; cmd_start "$@" ;;
   classify) classify ;;
   help|-h|--help) usage ;;
   *) usage >&2; exit 1 ;;
