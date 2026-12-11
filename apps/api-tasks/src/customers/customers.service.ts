@@ -47,6 +47,27 @@ export class CustomersService {
     return { store: { slug: store.slug, name: store.name }, marketingConsent };
   }
 
+  /** Whether the stores may use this person's views, cart and purchases to pick products for them. */
+  async preferencesOf(userId: string) {
+    const user = await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: { personalize: true },
+    });
+    return { personalize: user?.personalize ?? true };
+  }
+
+  /** Turning it off also deletes the product views kept so far; purchases stay, they are orders. */
+  async setPersonalize(userId: string, personalize: boolean) {
+    await this.prisma.user.update({
+      where: { id: userId },
+      data: { personalize },
+    });
+    if (!personalize) {
+      await this.prisma.productView.deleteMany({ where: { userId } });
+    }
+    return { personalize };
+  }
+
   /**
    * The customers of the store of this seller. The store comes from the session, never from the request.
    * Only the name, the e-mail and the figures of orders placed in this store are shown.

@@ -6,7 +6,9 @@ import {
   Headers,
   Param,
   Patch,
+  Post,
   Put,
+  Query,
 } from '@nestjs/common';
 import { HttpService } from '@nestjs/axios';
 import {
@@ -30,6 +32,24 @@ export class StoreDto {
 
   @ApiProperty()
   description: string;
+}
+
+export class StoreChatBody {
+  @ApiProperty({
+    format: 'uuid',
+    description: 'Made by the browser; it only groups the limits',
+  })
+  visitorId: string;
+
+  @ApiProperty({ maxLength: 1000 })
+  message: string;
+
+  @ApiProperty({
+    required: false,
+    description: 'The last messages of the conversation, kept by the page',
+    example: [{ role: 'user', content: 'Do you have mugs?' }],
+  })
+  history?: { role: 'user' | 'assistant'; content: string }[];
 }
 
 export class ConnectPaymentBody {
@@ -126,6 +146,32 @@ export class StoresController {
     });
   }
 
+  @Get('mine/sales')
+  @ApiBearerAuth()
+  @ApiOperation({
+    summary: 'Sales of my store over the last 1 to 90 days (seller only)',
+  })
+  sales(
+    @Query('days') days?: string,
+    @Headers('authorization') authorization?: string,
+  ) {
+    return callStoreApi(this.http, 'get', '/stores/mine/sales', {
+      authorization,
+      query: { days },
+      fallback: 'Could not load the sales',
+    });
+  }
+
+  @Get('mine/stock')
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Stock of my products, lowest first (seller only)' })
+  stock(@Headers('authorization') authorization?: string) {
+    return callStoreApi(this.http, 'get', '/stores/mine/stock', {
+      authorization,
+      fallback: 'Could not load the stock',
+    });
+  }
+
   @Get('mine/summary')
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Numbers for the start page of the panel' })
@@ -161,6 +207,23 @@ export class StoresController {
       {
         fallback: 'Erro ao carregar a loja',
       },
+    );
+  }
+
+  @Post(':slug/chat')
+  @ApiOperation({
+    summary:
+      "Ask the store's assistant about its products, prices and delivery",
+  })
+  @ApiResponse({ status: 201, description: 'The answer and its status' })
+  @ApiResponse({ status: 404, description: 'No open store has this link' })
+  @ApiResponse({ status: 429, description: 'Too many questions' })
+  chat(@Param('slug') slug: string, @Body() body: StoreChatBody) {
+    return callStoreApi(
+      this.http,
+      'post',
+      `/stores/${encodeURIComponent(slug)}/chat`,
+      { body, fallback: 'The assistant is unavailable' },
     );
   }
 }

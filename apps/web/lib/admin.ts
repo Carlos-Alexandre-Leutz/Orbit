@@ -54,7 +54,10 @@ async function admin<T>(path: string): Promise<T | null> {
   });
   if (!result.ok) {
     // The status and the part after the secret address only: the address itself never goes to a log.
-    console.error(`[owner area] ${path} answered ${result.status}`, result.data);
+    console.error(
+      `[owner area] ${path} answered ${result.status}`,
+      result.data,
+    );
   }
   return result.ok ? result.data : null;
 }
@@ -78,3 +81,118 @@ export function money(cents: number, currency: string): string {
     cents / 100,
   );
 }
+
+export interface AuditEntryRow {
+  id: string;
+  occurredAt: string;
+  actorId: string | null;
+  actorRole: string | null;
+  tool: string;
+  outcome: string;
+  approverId: string | null;
+  agent: string | null;
+  correlationId: string | null;
+  parameters: unknown;
+  result: unknown;
+}
+
+export interface AuditFilters {
+  orderId?: string;
+  userId?: string;
+  tool?: string;
+  from?: string;
+  to?: string;
+  after?: string;
+}
+
+/** The query string for the audit page and its export: only the filters that have a value. */
+export function auditQuery(
+  filters: AuditFilters,
+  extra: Record<string, string> = {},
+): string {
+  const params = new URLSearchParams();
+  for (const [key, value] of Object.entries({ ...filters, ...extra })) {
+    if (value) params.set(key, value);
+  }
+  const text = params.toString();
+  return text ? `?${text}` : '';
+}
+
+export async function getAdminAudit(filters: AuditFilters) {
+  return admin<{ items: AuditEntryRow[]; next: string | null }>(
+    `/audit${auditQuery(filters)}`,
+  );
+}
+
+export interface TraceSummary {
+  correlationId: string;
+  method: string;
+  route: string;
+  status: number;
+  durationMs: number;
+  startedAt: string;
+  steps: number;
+}
+
+export interface ViewEntry {
+  at: string;
+  kind: 'request' | 'step' | 'tool' | 'model';
+  title: string;
+  outcome?: string;
+  durationMs?: number;
+  detail: Record<string, unknown>;
+}
+
+export interface ExecutionView {
+  correlationId: string;
+  request: {
+    method: string;
+    route: string;
+    status: number;
+    durationMs: number;
+    startedAt: string;
+    error?: string;
+  } | null;
+  entries: ViewEntry[];
+  totals: {
+    toolCalls: number;
+    modelCalls: number;
+    inputTokens: number;
+    outputTokens: number;
+    costMicroUsd: number;
+    modelLatencyMs: number;
+  };
+}
+
+export const getAdminTraces = () => admin<TraceSummary[]>('/traces');
+export const getAdminTrace = (correlationId: string) =>
+  admin<ExecutionView>(`/traces/${encodeURIComponent(correlationId)}`);
+
+export interface LlmLogRow {
+  id: string;
+  createdAt: string;
+  correlationId: string | null;
+  purpose: string;
+  model: string;
+  outcome: 'SUCCESS' | 'FAILURE';
+  cached: boolean;
+  inputTokens: number;
+  outputTokens: number;
+  costMicroUsd: number;
+  latencyMs: number;
+  error: string | null;
+}
+
+export interface LlmLogs {
+  items: LlmLogRow[];
+  last24h: {
+    calls: number;
+    failuresByError: { model: string; error: string | null; count: number }[];
+  };
+}
+
+export const getAdminLlmLogs = (outcome?: string) =>
+  admin<LlmLogs>(`/logs/llm${outcome ? `?outcome=${outcome}` : ''}`);
+
+/** Cost in dollars from millionths of a dollar. */
+export const dollars = (micro: number) => `$${(micro / 1_000_000).toFixed(4)}`;

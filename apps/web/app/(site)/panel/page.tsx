@@ -2,8 +2,12 @@ import Link from 'next/link';
 import { PublishButton } from '@/components/PanelControls';
 import { formatPrice } from '@/lib/catalog';
 import { getOwnStore, getSummary } from '@/lib/panel';
+import { getT } from '@/lib/i18n/server';
+import type { MessageKey } from '@/lib/i18n/catalog';
 
-export const metadata = { title: 'Seller panel | Orbit' };
+export async function generateMetadata() {
+  return { title: (await getT())('meta.seller-panel-orbit') };
+}
 
 function Card({
   label,
@@ -24,11 +28,15 @@ function Card({
 }
 
 export default async function PanelPage() {
-  const [store, summary] = await Promise.all([getOwnStore(), getSummary()]);
+  const [store, summary, t] = await Promise.all([
+    getOwnStore(),
+    getSummary(),
+    getT(),
+  ]);
   if (!store || !summary) {
     return (
       <p role="alert" className="text-red-400">
-        The panel could not be loaded. Try again in a moment.
+        {t('panel.loadError')}
       </p>
     );
   }
@@ -39,45 +47,45 @@ export default async function PanelPage() {
     store.shippingFlatCents > 0 ||
     store.pickupEnabled ||
     store.freeShippingOverCents !== null;
-  const steps = [
+  const steps: { done: boolean; text: MessageKey; href: string }[] = [
     {
       done: store.description.trim().length > 0,
-      text: 'Describe your store',
+      text: 'panel.step.describe',
       href: '/panel/settings',
     },
     {
       done: store.published,
-      text: 'Start your free days in Billing and open your store',
+      text: 'panel.step.billing',
       href: '/panel/billing',
     },
     {
       done: store.paymentConnected,
-      text: 'Connect your payment provider to receive your sales',
+      text: 'panel.step.payments',
       href: '/panel/payments',
     },
     {
       done: (store.bannerImageIds ?? []).length > 0,
-      text: 'Add a banner (up to 5) to the top of your store',
+      text: 'panel.step.banner',
       href: '/panel/settings',
     },
     {
       done: summary.categories > 0,
-      text: 'Create your categories (pants, shoes, blouses...)',
+      text: 'panel.step.categories',
       href: '/panel/categories',
     },
     {
       done: summary.products > 0,
-      text: 'Add your first product, with price and stock',
+      text: 'panel.step.product',
       href: '/panel/products/new',
     },
     {
       done: shippingSet,
-      text: 'Set how you ship (or offer pickup)',
+      text: 'panel.step.shipping',
       href: '/panel/shipping',
     },
     {
       done: store.published,
-      text: 'Publish your store',
+      text: 'panel.step.publish',
       href: '/panel',
     },
   ];
@@ -87,21 +95,22 @@ export default async function PanelPage() {
       <h1 className="text-2xl font-bold">{store.name}</h1>
 
       <p className="rounded bg-amber-900/40 p-3 text-sm text-amber-200">
-        Payments are in test mode: customers pay with simulated test cards and
-        no real money moves. A real payment provider will replace this later.
+        {t('panel.testMode')}
       </p>
 
       <section
-        aria-label="Store status"
+        aria-label={t('panel.status.label')}
         className={`space-y-3 rounded-lg border p-4 ${store.published ? 'border-green-700' : 'border-amber-600'}`}
       >
         <h2 className="text-lg font-semibold">
-          {store.published ? 'Your store is live' : 'Your store is a draft'}
+          {store.published
+            ? t('panel.status.live')
+            : t('panel.status.draft')}
         </h2>
         <p className="text-sm text-gray-400">
           {store.published ? (
             <>
-              Customers can open it at{' '}
+              {t('panel.status.liveAt')}{' '}
               <Link
                 href={`/${store.slug}`}
                 className="font-mono text-blue-400 hover:underline"
@@ -112,14 +121,14 @@ export default async function PanelPage() {
             </>
           ) : (
             <>
-              Only you can see it, at{' '}
+              {t('panel.status.draftAt')}{' '}
               <Link
                 href={`/${store.slug}`}
                 className="font-mono text-blue-400 hover:underline"
               >
                 {link}
               </Link>
-              . Publish it when you are ready for customers.
+              . {t('panel.status.draftHint')}
             </>
           )}
         </p>
@@ -129,7 +138,7 @@ export default async function PanelPage() {
             <li key={step.text}>
               <span aria-hidden="true">{step.done ? '✓' : '○'}</span>{' '}
               <Link href={step.href} className="text-blue-400 hover:underline">
-                {step.text}
+                {t(step.text)}
               </Link>
             </li>
           ))}
@@ -137,20 +146,20 @@ export default async function PanelPage() {
       </section>
 
       <section className="grid grid-cols-2 gap-3 md:grid-cols-4">
-        <Card label="Paid, waiting to ship" value={open} href="/panel/orders" />
-        <Card label="Sales" value={formatPrice(summary.revenueCents)} />
+        <Card label={t('panel.card.paidToShip')} value={open} href="/panel/orders" />
+        <Card label={t('panel.card.sales')} value={formatPrice(summary.revenueCents)} />
         <Card
-          label="Active products"
+          label={t('panel.card.activeProducts')}
           value={summary.products}
           href="/panel/products"
         />
         <Card
-          label={`Low stock (${summary.lowStockLimit} or fewer)`}
+          label={t('panel.card.lowStock', { limit: summary.lowStockLimit })}
           value={summary.lowStock}
           href="/panel/products"
         />
         <Card
-          label="Customers"
+          label={t('panel.card.customers')}
           value={summary.customers}
           href="/panel/customers"
         />

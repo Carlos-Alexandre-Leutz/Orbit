@@ -1,8 +1,11 @@
 'use client';
 
+import { ErrorAlert } from '@/components/AlertProvider';
+import { errorMessage } from '@/lib/error-messages';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { TEST_CARDS } from '@/lib/orders-shared';
+import { useT } from './I18nProvider';
 
 /**
  * The simulated payment screen. No card number is ever typed: the customer picks one of the test payment
@@ -18,6 +21,7 @@ export function SimulatedPaymentForm({
   totalLabel: string;
 }) {
   const router = useRouter();
+  const t = useT();
   const [card, setCard] = useState<string>(TEST_CARDS[0].id);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -41,10 +45,10 @@ export function SimulatedPaymentForm({
         message?: string;
       } | null;
       setError(
-        data?.message ?? 'The payment did not go through. Try another card.',
+        errorMessage(data, t('payment.failed'), t),
       );
     } catch {
-      setError('The server is not reachable. Try again.');
+      setError(t('common.error.unreachable'));
     }
     setBusy(false);
   }
@@ -55,11 +59,10 @@ export function SimulatedPaymentForm({
       className="space-y-4 rounded-lg border border-gray-700 p-4"
     >
       <p className="rounded bg-amber-900/40 p-3 text-sm text-amber-200">
-        Simulated payment: no real money moves and no card number is asked.
-        Choose a test card to see how the store reacts.
+        {t('payment.simulatedNotice')}
       </p>
       <fieldset className="space-y-2">
-        <legend className="mb-1 text-sm text-gray-400">Test card</legend>
+        <legend className="mb-1 text-sm text-gray-400">{t('payment.testCard')}</legend>
         {TEST_CARDS.map((option) => (
           <label
             key={option.id}
@@ -72,21 +75,19 @@ export function SimulatedPaymentForm({
               checked={card === option.id}
               onChange={() => setCard(option.id)}
             />
-            {option.label}
+            {t(option.labelKey)}
           </label>
         ))}
       </fieldset>
-      {error && (
-        <p role="alert" className="text-sm text-red-400">
-          {error}
-        </p>
-      )}
+      <ErrorAlert error={error} />
       <button
         type="submit"
         disabled={busy}
         className="w-full rounded bg-blue-600 px-4 py-2 font-semibold text-white hover:bg-blue-700 disabled:opacity-60"
       >
-        {busy ? 'Paying...' : `Pay ${totalLabel} (test)`}
+        {busy
+          ? t('payment.paying')
+          : t('payment.payTest', { total: totalLabel })}
       </button>
     </form>
   );

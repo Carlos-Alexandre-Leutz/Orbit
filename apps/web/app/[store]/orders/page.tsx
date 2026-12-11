@@ -5,8 +5,12 @@ import { formatPrice } from '@/lib/catalog';
 import { getOrders } from '@/lib/orders';
 import { statusLabel } from '@/lib/orders-shared';
 import { getStore } from '@/lib/stores';
+import { getLocale, getT } from '@/lib/i18n/server';
+import { INTL_LOCALES } from '@/lib/i18n/config';
 
-export const metadata = { title: 'Your orders | Orbit' };
+export async function generateMetadata() {
+  return { title: (await getT())('meta.your-orders-orbit') };
+}
 
 export default async function OrdersPage({
   params,
@@ -14,6 +18,7 @@ export default async function OrdersPage({
   params: Promise<{ store: string }>;
 }) {
   const { store: slug } = await params;
+  const [t, locale] = await Promise.all([getT(), getLocale()]);
   await requireCustomer(`/${slug}/orders`);
   const store = await getStore(slug);
   if (!store) notFound();
@@ -23,7 +28,7 @@ export default async function OrdersPage({
     return (
       <main className="mx-auto w-full max-w-4xl flex-1 px-4 py-8">
         <p role="alert" className="text-red-400">
-          Your orders could not be loaded. Try again in a moment.
+          {t('orders.loadError')}
         </p>
       </main>
     );
@@ -31,15 +36,15 @@ export default async function OrdersPage({
 
   return (
     <main className="mx-auto w-full max-w-4xl flex-1 space-y-6 px-4 py-8">
-      <h1 className="text-2xl font-bold">Your orders at {store.name}</h1>
+      <h1 className="text-2xl font-bold">{t('orders.title', { name: store.name })}</h1>
       {orders.length === 0 ? (
         <div className="space-y-3">
-          <p>You have no orders yet.</p>
+          <p>{t('orders.none')}</p>
           <Link
             href={`/${store.slug}`}
             className="text-blue-400 hover:underline"
           >
-            Browse {store.name}
+            {t('cart.browse', { name: store.name })}
           </Link>
         </div>
       ) : (
@@ -52,12 +57,17 @@ export default async function OrdersPage({
               >
                 <span className="space-y-1">
                   <span className="block font-semibold">
-                    Order {order.id.slice(0, 8)}
+                    {t('orders.order', { id: order.id.slice(0, 8) })}
                   </span>
                   <span className="block text-sm text-gray-400">
-                    {new Date(order.createdAt).toLocaleString('en-US')} |{' '}
-                    {order.items.length} product
-                    {order.items.length === 1 ? '' : 's'}
+                    {new Date(order.createdAt).toLocaleString(INTL_LOCALES[locale])}{' '}
+                    |{' '}
+                    {t(
+                      order.items.length === 1
+                        ? 'store.productCount.one'
+                        : 'store.productCount.other',
+                      { count: order.items.length },
+                    )}
                   </span>
                 </span>
                 <span className="text-right">
@@ -65,7 +75,7 @@ export default async function OrdersPage({
                     {formatPrice(order.totalCents)}
                   </span>
                   <span className="block text-sm">
-                    {statusLabel(order.status)}
+                    {statusLabel(order.status, t)}
                   </span>
                 </span>
               </Link>

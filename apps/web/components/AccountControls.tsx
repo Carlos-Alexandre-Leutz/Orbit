@@ -2,6 +2,7 @@
 
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
+import { useT } from './I18nProvider';
 
 /** The marketing choice for one store: saved at once, and only for that store. */
 export function ConsentToggle({
@@ -13,6 +14,7 @@ export function ConsentToggle({
   storeName: string;
   initial: boolean;
 }) {
+  const t = useT();
   const [checked, setChecked] = useState(initial);
   const [error, setError] = useState<string | null>(null);
 
@@ -29,7 +31,7 @@ export function ConsentToggle({
     ).catch(() => null);
     if (!response?.ok) {
       setChecked(!value);
-      setError('Could not save your choice. Try again.');
+      setError(t('account.consentFailed'));
     }
   }
 
@@ -41,7 +43,46 @@ export function ConsentToggle({
           checked={checked}
           onChange={(e) => void change(e.target.checked)}
         />
-        {storeName} may send me news and offers
+        {t('account.consent', { name: storeName })}
+      </label>
+      {error && (
+        <p role="alert" className="text-sm text-red-400">
+          {error}
+        </p>
+      )}
+    </div>
+  );
+}
+
+/** Whether the stores may pick products for this person; turning it off also deletes the views kept so far. */
+export function PersonalizeToggle({ initial }: { initial: boolean }) {
+  const t = useT();
+  const [checked, setChecked] = useState(initial);
+  const [error, setError] = useState<string | null>(null);
+
+  async function change(value: boolean) {
+    setError(null);
+    setChecked(value);
+    const response = await fetch('/api/bff/account/preferences', {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ personalize: value }),
+    }).catch(() => null);
+    if (!response?.ok) {
+      setChecked(!value);
+      setError(t('account.personalizeFailed'));
+    }
+  }
+
+  return (
+    <div>
+      <label className="flex items-center gap-2 text-sm">
+        <input
+          type="checkbox"
+          checked={checked}
+          onChange={(e) => void change(e.target.checked)}
+        />
+        {t('account.personalizeLabel')}
       </label>
       {error && (
         <p role="alert" className="text-sm text-red-400">
@@ -54,14 +95,13 @@ export function ConsentToggle({
 
 export function DeleteAccountButton() {
   const router = useRouter();
+  const t = useT();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   async function remove() {
     if (
-      !window.confirm(
-        'Delete your account? You will no longer be able to sign in. Your past orders stay with the stores, without your name.',
-      )
+      !window.confirm(t('account.deleteConfirm'))
     ) {
       return;
     }
@@ -71,7 +111,7 @@ export function DeleteAccountButton() {
       method: 'POST',
     }).catch(() => null);
     if (!response?.ok) {
-      setError('The account could not be deleted. Try again.');
+      setError(t('account.deleteFailed'));
       setBusy(false);
       return;
     }
@@ -87,7 +127,7 @@ export function DeleteAccountButton() {
         disabled={busy}
         className="rounded border border-red-500 px-3 py-1 text-sm text-red-400 hover:bg-red-950 disabled:opacity-60"
       >
-        {busy ? 'Deleting...' : 'Delete my account'}
+        {busy ? t('account.deleting') : t('account.deleteTitle')}
       </button>
       {error && (
         <p role="alert" className="text-sm text-red-400">

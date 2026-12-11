@@ -1,0 +1,33 @@
+name: ml-retrain
+
+# Every week (and on demand) a candidate model is trained on new simulated data, judged by the gate and checked
+# for drift. It never promotes anything: a person reads the report and runs `python -m app.promote`.
+on:
+  schedule:
+    - cron: '0 6 * * 1'
+  workflow_dispatch:
+
+jobs:
+  retrain:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: services/ml/requirements*.txt
+
+      - name: Install the ML service dependencies
+        run: pip install -r services/ml/requirements.txt
+
+      - name: Train a candidate, run the gate and check for drift
+        working-directory: services/ml
+        run: python -m app.retrain | tee "$GITHUB_STEP_SUMMARY" > retrain-report.md
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: retrain-report
+          path: services/ml/retrain-report.md

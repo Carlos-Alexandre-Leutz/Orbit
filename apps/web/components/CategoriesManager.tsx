@@ -1,10 +1,14 @@
 'use client';
 
+import { ErrorAlert } from '@/components/AlertProvider';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
+import type { Translator } from '@/lib/i18n/translate';
+import { useT } from './I18nProvider';
 import type { OwnCategory } from '@/lib/panel';
 
 async function call(
+  t: Translator,
   path: string,
   method: 'POST' | 'PATCH' | 'DELETE',
   body?: object,
@@ -22,10 +26,10 @@ async function call(
     const message = data?.message;
     return (
       (Array.isArray(message) ? message.join(', ') : message) ??
-      'Something went wrong. Try again.'
+      t('common.error.generic')
     );
   } catch {
-    return 'The server is not reachable. Try again.';
+    return t('common.error.unreachable');
   }
 }
 
@@ -36,6 +40,7 @@ export function CategoriesManager({
   categories: OwnCategory[];
 }) {
   const router = useRouter();
+  const t = useT();
   const [name, setName] = useState('');
   const [editing, setEditing] = useState<string | null>(null);
   const [draft, setDraft] = useState('');
@@ -62,7 +67,7 @@ export function CategoriesManager({
         onSubmit={(event) => {
           event.preventDefault();
           void run(
-            () => call('/api/bff/categories', 'POST', { name }),
+            () => call(t, '/api/bff/categories', 'POST', { name }),
             () => setName(''),
           );
         }}
@@ -72,8 +77,8 @@ export function CategoriesManager({
           className={`${field} flex-1`}
           value={name}
           onChange={(e) => setName(e.target.value)}
-          placeholder="New category, for example Blouses"
-          aria-label="New category"
+          placeholder={t('categories.new')}
+          aria-label={t('categories.newLabel')}
           maxLength={80}
           required
         />
@@ -82,20 +87,15 @@ export function CategoriesManager({
           disabled={busy}
           className="rounded bg-green-600 px-4 py-2 text-white hover:bg-green-700 disabled:opacity-60"
         >
-          Add category
+          {t('categories.add')}
         </button>
       </form>
 
-      {error && (
-        <p role="alert" className="text-sm text-red-400">
-          {error}
-        </p>
-      )}
+      <ErrorAlert error={error} />
 
       {categories.length === 0 ? (
         <p className="text-gray-400">
-          No categories yet. Add the ones you sell (pants, shoes, blouses...)
-          and pick one when you create a product.
+          {t('categories.none')}
         </p>
       ) : (
         <ul className="divide-y divide-gray-800 rounded border border-gray-700">
@@ -110,9 +110,12 @@ export function CategoriesManager({
                     event.preventDefault();
                     void run(
                       () =>
-                        call(`/api/bff/categories/${category.id}`, 'PATCH', {
-                          name: draft,
-                        }),
+                        call(
+                          t,
+                          `/api/bff/categories/${category.id}`,
+                          'PATCH',
+                          { name: draft },
+                        ),
                       () => setEditing(null),
                     );
                   }}
@@ -122,7 +125,7 @@ export function CategoriesManager({
                     className={`${field} flex-1`}
                     value={draft}
                     onChange={(e) => setDraft(e.target.value)}
-                    aria-label={`Rename ${category.name}`}
+                    aria-label={t('categories.rename', { name: category.name })}
                     maxLength={80}
                     required
                     autoFocus
@@ -132,14 +135,14 @@ export function CategoriesManager({
                     disabled={busy}
                     className="text-sm text-blue-400 hover:underline"
                   >
-                    Save
+                    {t('form.save')}
                   </button>
                   <button
                     type="button"
                     onClick={() => setEditing(null)}
                     className="text-sm hover:underline"
                   >
-                    Cancel
+                    {t('categories.cancel')}
                   </button>
                 </form>
               ) : (
@@ -147,10 +150,13 @@ export function CategoriesManager({
                   <div>
                     <p className="font-medium">{category.name}</p>
                     <p className="text-xs text-gray-400">
-                      {category.products} product
-                      {category.products === 1 ? '' : 's'} on sale
-                      {category.products === 0 &&
-                        ' · hidden in the store until it has one'}
+                      {t(
+                        category.products === 1
+                          ? 'categories.onSale.one'
+                          : 'categories.onSale.other',
+                        { count: category.products },
+                      )}
+                      {category.products === 0 && t('categories.hidden')}
                     </p>
                   </div>
                   <div className="flex gap-4 text-sm">
@@ -162,7 +168,7 @@ export function CategoriesManager({
                       }}
                       className="text-blue-400 hover:underline"
                     >
-                      Rename
+                      {t('categories.renameButton')}
                     </button>
                     <button
                       type="button"
@@ -170,11 +176,14 @@ export function CategoriesManager({
                       onClick={() => {
                         if (
                           window.confirm(
-                            `Delete the category "${category.name}"?`,
+                            t('categories.deleteConfirm', {
+                              name: category.name,
+                            }),
                           )
                         ) {
                           void run(() =>
                             call(
+                              t,
                               `/api/bff/categories/${category.id}`,
                               'DELETE',
                             ),
@@ -183,7 +192,7 @@ export function CategoriesManager({
                       }}
                       className="text-red-400 hover:underline"
                     >
-                      Delete
+                      {t('categories.delete')}
                     </button>
                   </div>
                 </>

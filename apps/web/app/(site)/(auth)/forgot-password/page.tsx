@@ -2,8 +2,10 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
+import { useT } from '@/components/I18nProvider';
 
 export default function ForgotPasswordPage() {
+  const t = useT();
   const [email, setEmail] = useState('');
   const [isSent, setIsSent] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -27,11 +29,11 @@ export default function ForgotPasswordPage() {
           message?: string;
         } | null;
         setError(
-          data?.message ?? 'Could not send the e-mail. Try again in a moment.',
+          data?.message ?? t('forgot.failed'),
         );
       }
     } catch {
-      setError('The server is not reachable. Try again in a moment.');
+      setError(t('common.error.unreachable'));
     } finally {
       setBusy(false);
     }
@@ -40,17 +42,17 @@ export default function ForgotPasswordPage() {
   return (
     <main className="flex min-h-screen flex-col items-center justify-center p-24">
       <div className="w-full max-w-md p-8 space-y-6 bg-black rounded shadow-md">
-        <h1 className="text-2xl font-bold text-center">Reset Password</h1>
+        <h1 className="text-2xl font-bold text-center">{t('forgot.title')}</h1>
 
         {!isSent ? (
           <form onSubmit={handleResetRequest} className="space-y-4">
             <p className="text-sm text-gray-600">
-              Enter your email address and we&apos;ll send you a link to reset
-              your password.
+              {t('forgot.intro')}
             </p>
             <input
               type="email"
-              placeholder="Enter your email"
+              placeholder={t('forgot.placeholder')}
+              aria-label={t('forgot.placeholder')}
               className="w-full p-2 border border-gray-300 rounded"
               onChange={(e) => setEmail(e.target.value)}
               required
@@ -65,21 +67,20 @@ export default function ForgotPasswordPage() {
               disabled={busy}
               className="w-full p-2 bg-blue-600 text-white rounded hover:bg-blue-700"
             >
-              {busy ? 'Sending...' : 'Send Reset Link'}
+              {busy ? t('forgot.sending') : t('forgot.send')}
             </button>
           </form>
         ) : (
           <div className="text-center space-y-4">
             <div className="p-4 bg-green-100 text-green-700 rounded">
-              If an account exists for {email}, you will receive a password
-              reset link shortly.
+              {t('forgot.sent', { email })}
             </div>
           </div>
         )}
 
         <div className="text-center mt-4">
           <Link href="/login" className="text-sm text-blue-500 hover:underline">
-            Back to Login
+            {t('forgot.back')}
           </Link>
         </div>
       </div>

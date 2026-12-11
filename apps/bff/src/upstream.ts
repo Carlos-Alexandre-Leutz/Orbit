@@ -1,10 +1,27 @@
 import { HttpException, HttpStatus } from '@nestjs/common';
 import { HttpService } from '@nestjs/axios';
 import { firstValueFrom } from 'rxjs';
+import { currentCorrelationId } from './correlation';
+import { currentAcceptLanguage } from './language';
 
 interface UpstreamError {
-  response?: { status?: number; data?: { message?: string | string[] } };
+  response?: {
+    status?: number;
+    data?: { message?: string | string[]; code?: string };
+  };
 }
+
+/** The same status names the store API uses, for an answer that has no code of its own. */
+const CODE_OF_STATUS: Record<number, string> = {
+  400: 'BAD_REQUEST',
+  401: 'UNAUTHORIZED',
+  402: 'PAYMENT_REQUIRED',
+  403: 'FORBIDDEN',
+  404: 'NOT_FOUND',
+  409: 'CONFLICT',
+  429: 'RATE_LIMITED',
+  503: 'SERVICE_UNAVAILABLE',
+};
 
 /**
  * Calls the store API for the browser and keeps its status codes (401, 403, 409...).
@@ -24,8 +41,12 @@ export async function callStoreApi(
   },
 ): Promise<unknown> {
   const url = `${process.env.TASKS_API_URL}${path}`;
+  const correlationId = currentCorrelationId();
+  const acceptLanguage = currentAcceptLanguage();
   const config = {
     headers: {
+      ...(correlationId ? { 'X-Correlation-Id': correlationId } : {}),
+      ...(acceptLanguage ? { 'Accept-Language': acceptLanguage } : {}),
       ...(options.authorization
         ? { Authorization: options.authorization }
         : {}),
@@ -42,9 +63,19 @@ export async function callStoreApi(
     return response.data as unknown;
   } catch (error) {
     const upstream = (error as UpstreamError).response;
+    const status = upstream?.status ?? HttpStatus.BAD_GATEWAY;
+    const message = upstream?.data?.message ?? options.fallback;
+    // One shape for the browser: the store API's code and message pass through, a missing code gets the status name.
     throw new HttpException(
-      upstream?.data?.message ?? options.fallback,
-      upstream?.status ?? HttpStatus.BAD_GATEWAY,
+      {
+        statusCode: status,
+        code:
+          upstream?.data?.code ??
+          CODE_OF_STATUS[status] ??
+          (status >= 500 ? 'INTERNAL_ERROR' : 'ERROR'),
+        message,
+      },
+      status,
     );
   }
 }

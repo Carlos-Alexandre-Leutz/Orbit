@@ -11,6 +11,8 @@ export interface Product {
   priceCents: number;
   stock: number;
   active: boolean;
+  /** Its place among the seller's featured products (1 is the first); null when it is not featured. */
+  featuredPosition?: number | null;
   /** Ids of its pictures, in gallery order; the first one is the cover. */
   imageIds: string[];
   category: Category;
@@ -25,10 +27,10 @@ export interface ProductPage {
 }
 
 export const SORTS = [
-  { value: 'name', label: 'Name' },
-  { value: 'price_asc', label: 'Price: low to high' },
-  { value: 'price_desc', label: 'Price: high to low' },
-  { value: 'newest', label: 'Newest' },
+  { value: 'name', labelKey: 'sort.name' },
+  { value: 'price_asc', labelKey: 'sort.price_asc' },
+  { value: 'price_desc', labelKey: 'sort.price_desc' },
+  { value: 'newest', labelKey: 'sort.newest' },
 ] as const;
 
 export const PAGE_SIZE = 12;

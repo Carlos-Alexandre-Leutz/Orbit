@@ -23,6 +23,11 @@ export class ConsentBody {
   marketingConsent: boolean;
 }
 
+export class PreferencesBody {
+  @ApiProperty({ description: 'Whether stores may pick products for me' })
+  personalize: boolean;
+}
+
 /** The account of the logged-in customer, valid in every store; the store API checks the session and the role. */
 @ApiTags('account')
 @ApiBearerAuth()
@@ -53,6 +58,30 @@ export class AccountController {
       `/account/stores/${encodeURIComponent(slug)}`,
       { authorization, body, fallback: 'Could not save your choice' },
     );
+  }
+
+  @Get('preferences')
+  @ApiOperation({ summary: 'My personalization choice' })
+  preferences(@Headers('authorization') authorization?: string) {
+    return callStoreApi(this.http, 'get', '/account/preferences', {
+      authorization,
+      fallback: 'Could not load your choice',
+    });
+  }
+
+  @Patch('preferences')
+  @ApiOperation({
+    summary: 'Turn the picks for me on or off (off deletes the views kept)',
+  })
+  setPreferences(
+    @Body() body: PreferencesBody,
+    @Headers('authorization') authorization?: string,
+  ) {
+    return callStoreApi(this.http, 'patch', '/account/preferences', {
+      authorization,
+      body,
+      fallback: 'Could not save your choice',
+    });
   }
 
   @Delete()

@@ -1,15 +1,18 @@
 'use client';
 
+import { ErrorAlert } from '@/components/AlertProvider';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
+import type { MessageKey } from '@/lib/i18n/catalog';
+import { useT } from './I18nProvider';
 import { slugFromName } from '@/lib/slug';
 import { SELLING_MODES, TEMPLATES, type TemplateId } from '@/lib/templates';
 import { TemplatePreview } from './TemplatePreview';
 
-const STEPS = [
-  'What do you want to sell?',
-  'Pick a template',
-  'Name your store',
+const STEPS: MessageKey[] = [
+  'onboarding.step1',
+  'onboarding.step2',
+  'onboarding.step3',
 ];
 
 /**
@@ -19,6 +22,7 @@ const STEPS = [
  */
 export function StoreOnboarding({ origin }: { origin: string }) {
   const router = useRouter();
+  const t = useT();
   const [step, setStep] = useState(0);
   const [modes, setModes] = useState<string[]>([]);
   const [template, setTemplate] = useState<TemplateId>('classic');
@@ -60,10 +64,10 @@ export function StoreOnboarding({ origin }: { origin: string }) {
       const message = data?.message;
       setError(
         (Array.isArray(message) ? message.join(', ') : message) ??
-          'Something went wrong. Try again.',
+          t('common.error.generic'),
       );
     } catch {
-      setError('The server is not reachable. Try again.');
+      setError(t('common.error.unreachable'));
     }
     setBusy(false);
   }
@@ -76,24 +80,23 @@ export function StoreOnboarding({ origin }: { origin: string }) {
 
   return (
     <div className="space-y-6">
-      <ol className="flex gap-2 text-xs text-gray-400" aria-label="Steps">
+      <ol className="flex gap-2 text-xs text-gray-400" aria-label={t('onboarding.steps')}>
         {STEPS.map((label, i) => (
           <li
             key={label}
             aria-current={i === step ? 'step' : undefined}
             className={`flex-1 border-t-4 pt-1 ${i <= step ? 'border-green-600 text-gray-200' : 'border-gray-700'}`}
           >
-            {i + 1}. {label}
+            {i + 1}. {t(label)}
           </li>
         ))}
       </ol>
 
       {step === 0 && (
         <section className="space-y-4">
-          <h2 className="text-xl font-semibold">What do you want to sell?</h2>
+          <h2 className="text-xl font-semibold">{t('onboarding.step1')}</h2>
           <p className="text-sm text-gray-400">
-            Pick everything that fits. It only helps us set up your store; you
-            can change your mind later.
+            {t('onboarding.modesHint')}
           </p>
           <ul className="grid gap-3 sm:grid-cols-2">
             {SELLING_MODES.map((mode) => (
@@ -108,8 +111,8 @@ export function StoreOnboarding({ origin }: { origin: string }) {
                     className="mt-1"
                   />
                   <span>
-                    <span className="block font-medium">{mode.label}</span>
-                    <span className="text-gray-400">{mode.description}</span>
+                    <span className="block font-medium">{t(mode.labelKey)}</span>
+                    <span className="text-gray-400">{t(mode.descriptionKey)}</span>
                   </span>
                 </label>
               </li>
@@ -121,7 +124,7 @@ export function StoreOnboarding({ origin }: { origin: string }) {
               className={primary}
               onClick={() => setStep(1)}
             >
-              Next
+              {t('onboarding.next')}
             </button>
           </div>
         </section>
@@ -129,28 +132,29 @@ export function StoreOnboarding({ origin }: { origin: string }) {
 
       {step === 1 && (
         <section className="space-y-4">
-          <h2 className="text-xl font-semibold">Pick a template</h2>
+          <h2 className="text-xl font-semibold">{t('onboarding.step2')}</h2>
           <p className="text-sm text-gray-400">
-            This is how your store looks to customers. You can switch any time
-            in the store settings.
+            {t('onboarding.templateHint')}
           </p>
           <ul className="grid gap-3 sm:grid-cols-3">
-            {TEMPLATES.map((t) => (
-              <li key={t.id}>
+            {TEMPLATES.map((option) => (
+              <li key={option.id}>
                 <label
-                  className={`block h-full cursor-pointer space-y-2 rounded-lg border p-3 text-sm hover:bg-gray-900 ${template === t.id ? 'border-green-500 bg-gray-900' : 'border-gray-700'}`}
+                  className={`block h-full cursor-pointer space-y-2 rounded-lg border p-3 text-sm hover:bg-gray-900 ${template === option.id ? 'border-green-500 bg-gray-900' : 'border-gray-700'}`}
                 >
-                  <TemplatePreview id={t.id} color={t.color} />
+                  <TemplatePreview id={option.id} color={option.color} />
                   <span className="flex items-center gap-2 font-medium">
                     <input
                       type="radio"
                       name="template"
-                      checked={template === t.id}
-                      onChange={() => setTemplate(t.id)}
+                      checked={template === option.id}
+                      onChange={() => setTemplate(option.id)}
                     />
-                    {t.label}
+                    {t(option.labelKey)}
                   </span>
-                  <span className="block text-gray-400">{t.description}</span>
+                  <span className="block text-gray-400">
+                    {t(option.descriptionKey)}
+                  </span>
                 </label>
               </li>
             ))}
@@ -161,14 +165,14 @@ export function StoreOnboarding({ origin }: { origin: string }) {
               className={secondary}
               onClick={() => setStep(0)}
             >
-              Back
+              {t('onboarding.back')}
             </button>
             <button
               type="button"
               className={primary}
               onClick={() => setStep(2)}
             >
-              Next
+              {t('onboarding.next')}
             </button>
           </div>
         </section>
@@ -176,22 +180,22 @@ export function StoreOnboarding({ origin }: { origin: string }) {
 
       {step === 2 && (
         <form onSubmit={create} className="space-y-4">
-          <h2 className="text-xl font-semibold">Name your store</h2>
+          <h2 className="text-xl font-semibold">{t('onboarding.step3')}</h2>
           <label className="block space-y-1 text-sm">
-            Store name
+            {t('onboarding.storeName')}
             <input
               className={field}
               value={name}
               onChange={(e) => setName(e.target.value)}
               minLength={2}
               maxLength={80}
-              placeholder="Loja do João"
+              placeholder={t('onboarding.namePlaceholder')}
               required
               autoFocus
             />
           </label>
           <label className="block space-y-1 text-sm">
-            Store link
+            {t('onboarding.storeLink')}
             <input
               className={field}
               value={link}
@@ -204,26 +208,22 @@ export function StoreOnboarding({ origin }: { origin: string }) {
             />
           </label>
           <p id="store-link-preview" className="text-sm text-gray-400">
-            Your store will be at{' '}
+            {t('onboarding.willBeAt')}{' '}
             <span className="font-mono text-gray-200">
-              {origin}/{link || 'your-store'}
+              {origin}/{link || t('onboarding.linkFallback')}
             </span>
           </p>
-          {error && (
-            <p role="alert" className="text-sm text-red-400">
-              {error}
-            </p>
-          )}
+          <ErrorAlert error={error} />
           <div className="flex justify-between">
             <button
               type="button"
               className={secondary}
               onClick={() => setStep(1)}
             >
-              Back
+              {t('onboarding.back')}
             </button>
             <button type="submit" disabled={busy} className={primary}>
-              {busy ? 'Creating...' : 'Create my store'}
+              {busy ? t('onboarding.creating') : t('onboarding.create')}
             </button>
           </div>
         </form>

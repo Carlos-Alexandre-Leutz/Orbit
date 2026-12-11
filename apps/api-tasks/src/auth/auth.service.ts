@@ -18,6 +18,19 @@ import { LoginDto } from './dto/login.dto';
 import { RegisterDto } from './dto/register.dto';
 import { SLUG_MESSAGES, checkSlug, slugFromName } from '../stores/store-slug';
 import { ResetPasswordDto } from './dto/reset-password.dto';
+import { RateLimiter } from './rate-limiter';
+import { currentLanguage, isLanguage } from '../i18n/language';
+
+const MINUTE = 60 * 1000;
+const TOO_MANY = 'Too many attempts. Wait a few minutes and try again.';
+const MAX_LOGIN_FAILURES = 5;
+
+/** The reset token is e-mailed as it is, but only its hash is stored, so a database read gives no working link. */
+export function hashResetToken(token: string) {
+  return crypto.createHash('sha256').update(token).digest('hex');
+}
+
+const emailKey = (email: string) => email.trim().toLowerCase();
 
 const EMAIL_TAKEN =
   'This e-mail already has an Orbit account. Sign in, or use another e-mail.';
@@ -25,6 +38,7 @@ const EMAIL_TAKEN =
 @Injectable()
 export class AuthService {
   private readonly logger = new Logger(AuthService.name);
+  private readonly limiter = new RateLimiter();
 
   constructor(
     private prisma: PrismaService,
@@ -45,6 +59,12 @@ export class AuthService {
    * The role is decided here from `accountType`, never copied from the request.
    */
   async register(data: RegisterDto) {
+    this.limiter.consume(
+      `register:${emailKey(data.email)}`,
+      5,
+      60 * MINUTE,
+      TOO_MANY,
+    );
     const exists = await this.prisma.user.findUnique({
       where: { email: data.email },
     });
@@ -59,6 +79,7 @@ export class AuthService {
         data: {
           email: data.email,
           name: data.name,
+          language: data.language ?? currentLanguage(),
           password: await bcrypt.hash(data.password, 10),
           role: isSeller ? 'SELLER' : 'CUSTOMER',
           ...(store && { store: { create: store } }),
@@ -192,7 +213,7 @@ export class AuthService {
     return { accessToken, user: toPublicUser(user), expiresAt };
   }
 
-  /** Removes expired anonymous accounts. The scheduled job that calls it arrives with the retention PBI. */
+  /** Removes expired anonymous accounts. The retention job (`privacy/retention.service.ts`) does the same on a schedule. */
   async deleteExpiredAnonymous() {
     const { count } = await this.prisma.user.deleteMany({
       where: {
@@ -206,6 +227,10 @@ export class AuthService {
   }
 
   async login(data: LoginDto) {
+    // Only failures count, and a right password clears them, so the owner of the account is not locked out by
+    // their own successful logins. A wrong guess past the limit is refused before the password is even compared.
+    const key = `login:${emailKey(data.email)}`;
+    this.limiter.refuseIfBlocked(key, MAX_LOGIN_FAILURES, TOO_MANY);
     const user = await this.prisma.user.findUnique({
       where: { email: data.email },
     });
@@ -214,12 +239,31 @@ export class AuthService {
       !user.isAnonymous &&
       (await bcrypt.compare(data.password, user.password));
     if (!user || !valid) {
+      this.limiter.hit(key, 15 * MINUTE);
       throw new UnauthorizedException('Credenciais inválidas');
     }
-    return this.issueSession(user);
+    this.limiter.reset(key);
+    return this.issueSession(await this.rememberLanguage(user));
+  }
+
+  /** The language of the device that signs in is the one the e-mails use from then on. */
+  private async rememberLanguage(user: User): Promise<User> {
+    const language = currentLanguage();
+    if (user.language === language) return user;
+    try {
+      return await this.prisma.user.update({
+        where: { id: user.id },
+        data: { language },
+      });
+    } catch (error) {
+      this.logger.warn(`Could not save the language: ${String(error)}`);
+      return user;
+    }
   }
 
   async forgotPassword(email: string) {
+    // Every call counts, for an unknown e-mail too, so the limit cannot tell whether the account exists.
+    this.limiter.consume(`forgot:${emailKey(email)}`, 3, 60 * MINUTE, TOO_MANY);
     const user = await this.prisma.user.findUnique({
       where: { email },
     });
@@ -237,7 +281,7 @@ export class AuthService {
     await this.prisma.user.update({
       where: { id: user.id },
       data: {
-        passwordResetToken: token,
+        passwordResetToken: hashResetToken(token),
         passwordResetExpires: expires,
       },
     });
@@ -245,7 +289,11 @@ export class AuthService {
     // A failure is logged and reported as 503, not 500: the request was fine, the mail service is down.
     // The cost: this answer only happens for an existing account, so it reveals that the account exists.
     try {
-      await this.mailService.sendPasswordReset(user.email, token);
+      await this.mailService.sendPasswordReset(
+        user.email,
+        token,
+        isLanguage(user.language) ? user.language : currentLanguage(),
+      );
     } catch (error) {
       this.logger.error(
         `Could not send the password reset e-mail: ${String(error)}`,
@@ -262,7 +310,7 @@ export class AuthService {
     const { token, newPassword } = data;
 
     const user = await this.prisma.user.findFirst({
-      where: { passwordResetToken: token },
+      where: { passwordResetToken: hashResetToken(token) },
     });
 
     if (!user) {

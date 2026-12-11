@@ -1,4 +1,6 @@
 import type { Role } from './auth';
+import { catalogs } from './i18n/catalog';
+import { createTranslator, type Translator } from './i18n/translate';
 
 export interface MenuItem {
   href: string;
@@ -22,6 +24,7 @@ export interface MenuContext {
 export function menuFor(
   role: Role | undefined,
   { store, cartCount = 0, ownStore }: MenuContext = {},
+  t: Translator = createTranslator(catalogs.en),
 ): MenuItem[] {
   // No "Stores" entry: a store is reached by its own link, so nobody browses the stores of other sellers.
   const items: MenuItem[] = [];
@@ -30,21 +33,24 @@ export function menuFor(
   if (shops && store) {
     items.push({
       href: `/${store.slug}/cart`,
-      label: cartCount > 0 ? `Cart (${cartCount})` : 'Cart',
+      label:
+        cartCount > 0
+          ? t('menu.cartCount', { count: cartCount })
+          : t('menu.cart'),
     });
-    items.push({ href: `/${store.slug}/orders`, label: 'Orders' });
+    items.push({ href: `/${store.slug}/orders`, label: t('menu.orders') });
   }
   if (shops) {
-    items.push({ href: '/account', label: 'My account' });
+    items.push({ href: '/account', label: t('menu.myAccount') });
   }
   if (role !== 'ADMIN' && ownStore && ownStore.slug !== store?.slug) {
-    items.push({ href: `/${ownStore.slug}`, label: 'My store' });
+    items.push({ href: `/${ownStore.slug}`, label: t('menu.myStore') });
   }
   if (role === 'SELLER') {
-    items.push({ href: '/panel', label: 'Panel' });
+    items.push({ href: '/panel', label: t('menu.panel') });
   } else if (role === 'CUSTOMER') {
     // The same account can open a store of its own.
-    items.push({ href: '/sell', label: 'Open a store' });
+    items.push({ href: '/sell', label: t('menu.openStore') });
   }
   return items;
 }

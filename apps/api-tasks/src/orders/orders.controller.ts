@@ -84,10 +84,23 @@ export class OrdersController {
     if (!store) {
       throw new BadRequestException('The store link is required (?store=)');
     }
+    const storeId = (await this.stores.bySlug(store)).id;
+    const key = parseIdempotencyKey(idempotencyKey);
+    // A buy now orders that one product and leaves the cart as it is.
+    if (body?.buyNow) {
+      return this.orders.createBuyNow(
+        request.user.id,
+        storeId,
+        body.buyNow,
+        key,
+        parseDelivery(delivery),
+        body.shippingAddress,
+      );
+    }
     return this.orders.createFromCart(
       request.user.id,
-      (await this.stores.bySlug(store)).id,
-      parseIdempotencyKey(idempotencyKey),
+      storeId,
+      key,
       parseDelivery(delivery),
       body?.shippingAddress,
     );

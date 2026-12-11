@@ -1,4 +1,8 @@
 import {
+  correlationHeaders,
+  correlationMetadata,
+} from '../correlation/correlation';
+import {
   ChargeRequest,
   ChargeResult,
   InvalidSignatureError,
@@ -7,6 +11,10 @@ import {
   RefundRequest,
   WebhookExtra,
 } from './payment-provider';
+import {
+  friendlyProviderMessage,
+  type ProviderErrorBody,
+} from '../errors/provider-errors';
 import { isValidMercadoPagoSignature } from './mercadopago-signature';
 
 const API = 'https://api.mercadopago.com';
@@ -46,6 +54,7 @@ export class MercadoPagoPaymentProvider extends PaymentProvider {
         Authorization: `Bearer ${this.accessToken}`,
         'Content-Type': 'application/json',
         ...(idempotencyKey ? { 'X-Idempotency-Key': idempotencyKey } : {}),
+        ...correlationHeaders(),
       },
       body: body ? JSON.stringify(body) : undefined,
     });
@@ -72,7 +81,7 @@ export class MercadoPagoPaymentProvider extends PaymentProvider {
         payer: { email: request.payerEmail },
         description: `Order ${request.orderId}`,
         external_reference: request.orderId,
-        metadata: { orderId: request.orderId },
+        metadata: { orderId: request.orderId, ...correlationMetadata() },
       },
       request.idempotencyKey,
     );
@@ -83,7 +92,10 @@ export class MercadoPagoPaymentProvider extends PaymentProvider {
       return {
         status: 'declined',
         reference: '',
-        reason: result.data.message ?? `Mercado Pago answered ${result.status}`,
+        reason: friendlyProviderMessage(
+          result.data as ProviderErrorBody,
+          'The card was declined. Try another card.',
+        ),
       };
     }
     const reference = String(result.data.id);
@@ -99,7 +111,10 @@ export class MercadoPagoPaymentProvider extends PaymentProvider {
     return {
       status: 'declined',
       reference,
-      reason: result.data.status_detail ?? `Payment ${result.data.status}`,
+      reason: friendlyProviderMessage(
+        { status_detail: result.data.status_detail },
+        'The card was declined. Try another card.',
+      ),
     };
   }
 

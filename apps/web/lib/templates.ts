@@ -3,23 +3,20 @@
 export const TEMPLATES = [
   {
     id: 'classic',
-    label: 'Classic',
-    description:
-      'A banner on top, three products per row. Works for almost anything.',
+    labelKey: 'template.classic.label',
+    descriptionKey: 'template.classic.description',
     color: '#2563eb',
   },
   {
     id: 'bold',
-    label: 'Bold',
-    description:
-      'A big colored header and large product cards. Great for a few standout products.',
+    labelKey: 'template.bold.label',
+    descriptionKey: 'template.bold.description',
     color: '#dc2626',
   },
   {
     id: 'minimal',
-    label: 'Minimal',
-    description:
-      'No banner, a quiet header and a tight grid. Great for a big catalog.',
+    labelKey: 'template.minimal.label',
+    descriptionKey: 'template.minimal.description',
     color: '#111827',
   },
 ] as const;
@@ -40,32 +37,32 @@ export const GRID_CLASS: Record<TemplateId, string> = {
 export const SELLING_MODES = [
   {
     id: 'online',
-    label: 'Sell online',
-    description: 'Products shipped to customers.',
+    labelKey: 'mode.online.label',
+    descriptionKey: 'mode.online.description',
   },
   {
     id: 'physical',
-    label: 'Sell in a physical store',
-    description: 'A shop or stand that also wants an online catalog.',
+    labelKey: 'mode.physical.label',
+    descriptionKey: 'mode.physical.description',
   },
   {
     id: 'dropshipping',
-    label: 'Dropshipping',
-    description: 'A supplier ships the products for you.',
+    labelKey: 'mode.dropshipping.label',
+    descriptionKey: 'mode.dropshipping.description',
   },
   {
     id: 'print_on_demand',
-    label: 'Print on demand',
-    description: 'Products printed only when ordered.',
+    labelKey: 'mode.print_on_demand.label',
+    descriptionKey: 'mode.print_on_demand.description',
   },
   {
     id: 'digital',
-    label: 'Digital products',
-    description: 'Files, courses or downloads.',
+    labelKey: 'mode.digital.label',
+    descriptionKey: 'mode.digital.description',
   },
   {
     id: 'migrate',
-    label: 'Move an existing store',
-    description: 'Bring a store you already run elsewhere.',
+    labelKey: 'mode.migrate.label',
+    descriptionKey: 'mode.migrate.description',
   },
 ] as const;

@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { bffRequest } from '@/lib/bff';
 import { sessionToken } from '@/lib/auth';
 import { SESSION_COOKIE, sessionCookieOptions } from '@/lib/session';
+import { getT } from '@/lib/i18n/server';
 
 /** Deletes the customer account at the API, then drops the session cookie so the browser is signed out. */
 export async function POST() {
@@ -11,7 +12,7 @@ export async function POST() {
   });
   if (!result.ok) {
     return NextResponse.json(
-      { message: 'The account could not be deleted. Try again.' },
+      { message: (await getT())('account.deleteFailed') },
       { status: result.status },
     );
   }

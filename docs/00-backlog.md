@@ -138,7 +138,7 @@ main        ← production (only receives releases from staging)
 - T: Add a "publish your store" checklist
 
 ### PBI-10 [F1] Web interface
-- T: Build the chat page with streaming
+- T: Build the store chat widget (floating button on every store page)
 - T: Build the seller sales and stock pages
 
 ## E3. Audit and governance [must]
@@ -198,8 +198,8 @@ main        ← production (only receives releases from staging)
 
 ### PBI-20 [F1] Orchestrator and customer agent
 - T: Build the agent loop with step and cost limits
-- T: Build the customer support agent (catalog, cart, orders)
-- T: Stream responses to the chat
+- T: Build the store assistant agent (read-only store tools)
+- T: Add the public store chat endpoint with visitor limits
 - T: Record the agent name on every audited step
 
 ### PBI-21 [F1] Short-term memory
@@ -324,6 +324,10 @@ main        ← production (only receives releases from staging)
 - T: Add a demo seller with fictional data
 - T: Add per-visitor and per-IP limits and a daily LLM budget
 - T: Expire and delete anonymous users
+- T: Return a returning visitor to their live demo and show a full-screen progress screen while a new demo store is built
+- T: Remove the per-address demo limit so each browser keeps one demo store
+- T: Draw pictures for the demo store (logo, banner and product photos)
+- T: Show the store owner a bar to go back to the panel on their own storefront
 
 ## E10. MCP [cut]
 
@@ -437,19 +441,87 @@ The basic online-store platform that the agent work sits on: sellers sign up and
 - T: Offer the free trial when a seller publishes a store that has no plan yet
 - T: Hide the "My store" link from the admin
 
+### PBI-74 [F1] Friendly error messages and alerts
+- T: Map provider and API error codes (such as `unsupported_credit_card_for_recurring_payment` and `local_rate_limited`) to plain English messages the user can act on, in one shared module
+- T: Make the API answer errors in one shape (`statusCode`, a stable `code` and a safe `message`) and stop passing raw provider text through
+- T: Add an alert component (SweetAlert-style modal or toast) and a `showError` helper in the web app
+- T: Use the alert in the card forms (billing and checkout), sign-in, sign-up and the panel forms instead of the inline red text
+- T: Add tests for the code-to-message map and for the alert on the error paths
+
+### PBI-76 [F1] Seller assistant in the panel
+- T: Add the seller tools that read the whole store (overview, products, categories, orders, sales, stock)
+- T: Add the seller tools that change the store (products, categories, settings, order shipping and cancelling), each waiting for the seller's approval
+- T: Add the governance policy v3 and the seller agent with its chat endpoint
+- T: Add the assistant to the panel with approval cards in the chat
+- T: Document the seller assistant (ADR-016 and the PBI document)
+
+### PBI-77 [F1] Business rules page and seller changelog
+- T: Write the business rules document from the code (plans and billing, shipping and delivery, orders and payments, approvals and roles, demo limits, data retention), in Brazilian Portuguese
+- T: Add an admin page that shows the business rules, at the secret admin path and only for the `ADMIN` role
+- T: Add a test that checks the main numbers of the document (trial days, plan price, demo limits, retention days) against the code
+- T: Add the seller changelog as a versioned list of entries written in plain seller language
+- T: Add the changelog page to the seller panel, with a "new" mark in the menu for entries the seller has not seen yet
+- T: Write the first changelog entries from the PBIs already released
+- T: Add the rule to keep both up to date to `docs/fluxo-de-trabalho.md` and the PBI document (PBI-77.md)
+
+### PBI-78 [F1] Admin model call logs
+- T: Add an admin endpoint that lists the latest model calls and counts the failed ones by error over the last 24 hours, only for the `ADMIN` role
+- T: Pass the endpoint through the BFF at the secret admin path
+- T: Add the Logs page to the admin area, with the error summary, the call table and a failures-only filter
+- T: Add tests for the logs service
+- T: Document the logs page (PBI-78.md and the project state)
+
+### PBI-79 [F1] English and Brazilian Portuguese, light and dark theme
+- T: Add the language and theme base: message catalogs in English and pt-BR, a translator, the language and theme cookies and the selector in both headers
+- T: Translate the storefront, cart, checkout, orders, sign-in, sign-up and account pages
+- T: Translate the seller panel
+- T: Translate the studio and the admin area
+- T: Document the languages and the theme (PBI-79.md and the project state)
+- T: Answer API validation errors and send e-mails in the language of the user (needs a language column on the account and a migration)
+
+### PBI-81 [F1] Storefront hardening
+- T: Document the hardening (PBI-81.md and the project state)
+
+### PBI-83 [F1] Featured products on the store home
+Plan in [`ideas/produtos-em-destaque.md`](ideas/produtos-em-destaque.md). Not to be confused with the benefits strip that the code already calls "highlights". The picks are not a section: they are the first products of the store's own list, with no heading.
+- T: Add the seller's featured products to the order of the store home, with the panel to pick them, tests, messages and docs
+
+### PBI-84 [F1] Picks for each shopper on the store home
+Plan in [`ideas/produtos-em-destaque.md`](ideas/produtos-em-destaque.md). Builds on PBI-83: the shopper's picks are mixed with the seller's picks in the same list, with no heading and no tag. Uses only the data of that store.
+- T: Add picks for each shopper, mixed with the seller's picks on the store home, with views, scorer, account switch, offline comparison, tests and docs
+
+### PBI-85 [F1] Buy now
+Plan in [`ideas/produtos-em-destaque.md`](ideas/produtos-em-destaque.md).
+- T: Add a "Buy now" button that checks out only that item, with tests, messages and docs
+
+### PBI-86 [F1] Full-screen product feed on phones
+Plan in [`ideas/produtos-em-destaque.md`](ideas/produtos-em-destaque.md). Inside each store only, in the same order as the store home.
+- T: Build the full-screen product feed for phones, checked on a phone, with tests, messages and docs
+
+## E16. Seller acquisition agent [cut]
+
+An agent that finds possible sellers on the internet, builds a demo store for each one, and invites them by e-mail with a link to claim the store and start the free month. Planning first: nothing is sent to anyone until the plan, the consent rules and the owner's approval of each batch exist. Decisions in [`ideas/seller-acquisition-agent.md`](ideas/seller-acquisition-agent.md).
+
+### PBI-75 [F4] Seller acquisition agent plan
+- T: Write the seller acquisition plan (idea document, ADR, open questions and backlog)
+- T: Confirm the e-mail, WhatsApp and LGPD rules against the current sources and record them
+- T: Design the prospect, demo store and outreach data model, with the 30-day expiry and the opt-out list
+- T: Split the build into PBIs (discovery, demo store, outreach with approval, claim link, expiry job, WhatsApp after opt-in)
+
 ---
 
 ## Suggested execution order
 
-- F1: 01, 02, 03, 04, 05, 06, 07, 55, 08, 09, 59, 60, 71, 65, 70, 61, 66, 67, 68, 69, 72, 73, 11, 12, 17, 18, 13, 14, 19, 20, 21, 10
+- F1: 01, 02, 03, 04, 05, 06, 07, 55, 08, 09, 59, 60, 71, 65, 70, 61, 66, 67, 68, 69, 72, 73, 74, 11, 12, 17, 18, 13, 14, 19, 20, 21, 10
 - F2: 22, 23, 24, 25, 26, 27, 28, 37, 38, 39, 42
 - F3: 29, 30, 31, 32, 33, 34, 35, 36, 15, 16, 41
 - F4: 40, 43, 44, 45, 46
 - First deploy (a basic store online, before the agent work): 01 to 09, 55, 59, 60, 71, 65, 70, 61, 66, 67, 68, 69, 72, then 42 and 43 with the owner. What else must come first (backups, hardening, rate limits) is an open question in `open-questions.md`.
-- Parked, refine later: 47 to 54 (cart recovery and WhatsApp), 56 to 58 (support tickets with AI triage)
+- Parked, refine later: 75 (seller acquisition agent plan), 47 to 54 (cart recovery and WhatsApp), 56 to 58 (support tickets with AI triage)
 - To refine (no number yet): seller payouts, where each seller pastes the keys of their own Stripe or Mercado Pago account and pays the provider fees, so the owner pays nothing per sale (see ADR-008). The code is written but was never run against a real account; it still needs a PBI, a run with test accounts and a currency per store. It comes before fraud validation and before real card payments.
 - To refine (no number yet): fraud validation on purchase. The owner will check an order for signs of fraud before it is paid or shipped. What counts as a signal, whether it blocks or only flags, and who reviews a flagged order are still open. It sits on top of the real payment provider, so it comes after the Stripe test-mode integration.
 - To refine (no number yet): seller subscription. The code charges the monthly plan (R$ 15, with 30 free days) through Orbit's own Mercado Pago account and suspends a store whose card keeps failing (see ADR-009); it was never run against Mercado Pago. It still needs a PBI, a run with a test account, plan limits and a way for the seller to cancel inside Orbit.
 - To refine (no number yet): disputes and buyer complaints. A buyer who does not receive an order needs a way to report it; the platform notifies the seller and waits for an answer, and a store that does not answer can be suspended (the draft state `published=false`, as an admin action). Money is refunded by the seller from their own provider account, and a card chargeback is opened by the buyer at their bank, not by Orbit (see ADR-008). Needs terms of use that say Orbit is an intermediary and the seller answers for the product and the refund. Related to the parked E14 (support tickets).
+- To refine (no number yet): AI usage per store, to do **before launch**, after the rest of the store is done. Record the AI cost of every store (prices for every model, the store on each model call) and show the seller a chart of how much of the plan's AI allowance the customers' chats used. The service never stops for a seller because of a quota: past the allowance it degrades first (cheaper model, shorter answers) and then bills the extra use. The seller must see that paying more is a good sign, because the assistant is built to help customers decide to buy; that claim is a hypothesis to measure (conversations that led to an order) before it appears in any seller-facing text. The price of the extra use, the allowance and the plan tiers are open (`open-questions.md`). Cost reduction comes first: a smaller prompt, context caching, the cheaper model by default and no model call for simple questions.
 
 Cut order if needed: Redis, second connector, MCP, stockout-risk model.

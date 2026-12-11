@@ -57,4 +57,13 @@ export class ListProductsDto {
   @IsOptional()
   @IsIn(SORTS)
   sort?: ProductSort;
+
+  /**
+   * Put the store's featured products (or its best sellers) first. Only the store home asks for it, and only when
+   * the customer did not search, filter or choose a sort: it is ignored otherwise.
+   */
+  @IsOptional()
+  @Transform(toBoolean)
+  @IsBoolean()
+  featuredFirst?: boolean;
 }

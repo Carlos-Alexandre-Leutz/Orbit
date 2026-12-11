@@ -1,5 +1,8 @@
 // Safe to import from client components (no server-only code here).
 
+import { catalogs, type MessageKey } from './i18n/catalog';
+import { createTranslator, type Translator } from './i18n/translate';
+
 export type OrderStatus =
   | 'PENDING_PAYMENT'
   | 'PAID'
@@ -35,24 +38,35 @@ export interface SavedAddress extends ShippingAddress {
 }
 
 /** The address as the lines of a label. */
-export function addressLines(a: ShippingAddress): string[] {
+export function addressLines(
+  a: ShippingAddress,
+  t: Translator = createTranslator(catalogs.en),
+): string[] {
   const cep = a.postalCode.replace(/^(\d{5})(\d{3})$/, '$1-$2');
   return [
     a.recipientName,
     `${a.street}, ${a.number}${a.complement ? `, ${a.complement}` : ''}`,
     `${a.district}, ${a.city} - ${a.state}`,
     `CEP ${cep}`,
-    `Phone ${a.recipientPhone}`,
+    t('order.address.phone', { phone: a.recipientPhone }),
   ];
 }
 
 /** "Mar 3" or "Mar 3 to Mar 7": the delivery window, or the single day when both ends are the same. */
-export function formatWindow(from: string | Date, to: string | Date): string {
+export function formatWindow(
+  from: string | Date,
+  to: string | Date,
+  t: Translator = createTranslator(catalogs.en),
+  intlLocale = 'en-US',
+): string {
   const day = (d: string | Date) =>
-    new Date(d).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+    new Date(d).toLocaleDateString(intlLocale, {
+      month: 'short',
+      day: 'numeric',
+    });
   const start = day(from);
   const end = day(to);
-  return start === end ? start : `${start} to ${end}`;
+  return start === end ? start : t('order.dateTo', { start, end });
 }
 
 export interface Order {
@@ -81,22 +95,25 @@ export interface Order {
   refunded: boolean;
 }
 
-const LABELS: Record<OrderStatus, string> = {
-  PENDING_PAYMENT: 'Waiting for payment',
-  PAID: 'Paid',
-  SHIPPED: 'Shipped',
-  DELIVERED: 'Delivered',
-  CANCELLED: 'Cancelled',
+const LABELS: Record<OrderStatus, MessageKey> = {
+  PENDING_PAYMENT: 'order.status.PENDING_PAYMENT',
+  PAID: 'order.status.PAID',
+  SHIPPED: 'order.status.SHIPPED',
+  DELIVERED: 'order.status.DELIVERED',
+  CANCELLED: 'order.status.CANCELLED',
 };
 
-export function statusLabel(status: OrderStatus): string {
-  return LABELS[status];
+export function statusLabel(
+  status: OrderStatus,
+  t: Translator = createTranslator(catalogs.en),
+): string {
+  return t(LABELS[status]);
 }
 
 /** The test cards the pay form offers. They are Stripe's test payment methods; no card number is ever typed. */
 export const TEST_CARDS = [
-  { id: 'pm_card_visa', label: 'Visa test card (approved)' },
-  { id: 'pm_card_chargeDeclined', label: 'Test card that is declined' },
+  { id: 'pm_card_visa', labelKey: 'testCard.visa' },
+  { id: 'pm_card_chargeDeclined', labelKey: 'testCard.declined' },
 ] as const;
 
 /**

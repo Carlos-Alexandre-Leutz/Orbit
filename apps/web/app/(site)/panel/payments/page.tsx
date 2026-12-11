@@ -1,44 +1,50 @@
 import { PaymentProviderForm } from '@/components/PaymentProviderForm';
 import { getOwnStore } from '@/lib/panel';
+import { getT } from '@/lib/i18n/server';
+import type { MessageKey } from '@/lib/i18n/catalog';
 
-export const metadata = { title: 'Payments | Seller panel | Orbit' };
+export async function generateMetadata() {
+  return { title: (await getT())('meta.payments-seller-panel-orbit') };
+}
 
-const METHODS = [
+const METHODS: {
+  name: MessageKey;
+  state: MessageKey;
+  text: MessageKey;
+  active: boolean;
+}[] = [
   {
-    name: 'Credit and debit card',
-    state: 'Active',
-    text: 'Customers pay by card through the provider you connect below. The money goes to your account.',
+    name: 'panel.payments.card',
+    state: 'panel.payments.active',
+    text: 'panel.payments.cardText',
     active: true,
   },
   {
-    name: 'Pix',
-    state: 'Coming later',
-    text: 'Will arrive together with the real payment provider.',
+    name: 'panel.payments.pix',
+    state: 'panel.payments.later',
+    text: 'panel.payments.pixText',
     active: false,
   },
   {
-    name: 'Pay on pickup or delivery',
-    state: 'Coming later',
-    text: 'Not available yet.',
+    name: 'panel.payments.onDelivery',
+    state: 'panel.payments.later',
+    text: 'panel.payments.onDeliveryText',
     active: false,
   },
 ];
 
 export default async function PanelPaymentsPage() {
-  const store = await getOwnStore();
+  const [store, t] = await Promise.all([getOwnStore(), getT()]);
   // The address the seller gives to their provider; it must be reachable from the internet.
-  const bff = (process.env.BFF_PUBLIC_URL ?? '<your BFF address>').replace(
+  const bff = (process.env.BFF_PUBLIC_URL ?? t('panel.payments.bffPlaceholder')).replace(
     /\/$/,
     '',
   );
   return (
     <div className="space-y-4">
-      <h1 className="text-2xl font-bold">Payments</h1>
+      <h1 className="text-2xl font-bold">{t('panel.payments.title')}</h1>
       <p className="rounded bg-amber-900/40 p-3 text-sm text-amber-200">
-        Each store receives its own payments: you connect your account at a
-        payment provider, your customers pay into it, and the provider&apos;s
-        fees are charged to you. Orbit never holds your money. Use the
-        provider&apos;s test keys first; no real money moves with them.
+        {t('panel.payments.notice')}
       </p>
       <ul className="space-y-3">
         {METHODS.map((method) => (
@@ -47,13 +53,13 @@ export default async function PanelPaymentsPage() {
             className="flex items-start justify-between gap-4 rounded-lg border border-gray-700 p-4"
           >
             <div className="space-y-1">
-              <p className="font-medium">{method.name}</p>
-              <p className="text-sm text-gray-400">{method.text}</p>
+              <p className="font-medium">{t(method.name)}</p>
+              <p className="text-sm text-gray-400">{t(method.text)}</p>
             </div>
             <span
               className={`shrink-0 rounded px-2 py-1 text-xs ${method.active ? 'bg-green-900 text-green-200' : 'bg-gray-800 text-gray-400'}`}
             >
-              {method.state}
+              {t(method.state)}
             </span>
           </li>
         ))}
@@ -72,7 +78,7 @@ export default async function PanelPaymentsPage() {
         />
       ) : (
         <p role="alert" className="text-red-400">
-          Your store could not be loaded. Try again in a moment.
+          {t('panel.storeLoadError')}
         </p>
       )}
     </div>

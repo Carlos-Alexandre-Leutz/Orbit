@@ -8,6 +8,7 @@ import {
   Param,
   Patch,
   Post,
+  Put,
   Query,
 } from '@nestjs/common';
 import { HttpService } from '@nestjs/axios';
@@ -52,9 +53,33 @@ export class CatalogController {
   @ApiQuery({ name: 'page', required: false })
   @ApiQuery({ name: 'pageSize', required: false, description: 'At most 100' })
   @ApiResponse({ status: 200, type: ProductPageDto })
-  list(@Query() query: Record<string, unknown>) {
+  list(
+    @Query() query: Record<string, unknown>,
+    @Headers('authorization') authorization?: string,
+  ) {
+    // The session, when there is one, only lets the store API pick products for that shopper.
     return callStoreApi(this.http, 'get', '/products', {
       query,
+      authorization,
+      fallback: 'Erro ao listar produtos',
+    });
+  }
+
+  @Get('products/mine')
+  @ApiBearerAuth()
+  @ApiOperation({
+    summary: "List the seller's own products, drafts included (seller)",
+  })
+  @ApiResponse({ status: 200, type: ProductPageDto })
+  @ApiResponse({ status: 401, description: 'No session' })
+  @ApiResponse({ status: 403, description: 'Not a seller' })
+  mine(
+    @Query() query: Record<string, unknown>,
+    @Headers('authorization') authorization?: string,
+  ) {
+    return callStoreApi(this.http, 'get', '/products/mine', {
+      query,
+      authorization,
       fallback: 'Erro ao listar produtos',
     });
   }
@@ -71,6 +96,24 @@ export class CatalogController {
       {
         fallback: 'Erro ao carregar o produto',
       },
+    );
+  }
+
+  @Post('products/:id/view')
+  @HttpCode(204)
+  @ApiBearerAuth()
+  @ApiOperation({
+    summary: 'Note that I opened a product page (feeds my picks in that store)',
+  })
+  async view(
+    @Param('id') id: string,
+    @Headers('authorization') authorization?: string,
+  ) {
+    await callStoreApi(
+      this.http,
+      'post',
+      `/products/${encodeURIComponent(id)}/view`,
+      { authorization, fallback: 'Could not note the view' },
     );
   }
 
@@ -93,6 +136,23 @@ export class CatalogController {
       body,
       authorization,
       fallback: 'Erro ao criar o produto',
+    });
+  }
+
+  @Put('products/featured')
+  @ApiBearerAuth()
+  @ApiOperation({
+    summary: 'Set the featured products of my store, in order (seller)',
+  })
+  @ApiResponse({ status: 200 })
+  setFeatured(
+    @Body() body: { productIds: string[] },
+    @Headers('authorization') authorization?: string,
+  ) {
+    return callStoreApi(this.http, 'put', '/products/featured', {
+      body,
+      authorization,
+      fallback: 'Could not save the featured products',
     });
   }
 

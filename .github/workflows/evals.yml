@@ -1,0 +1,53 @@
+name: evals
+
+# A change to a prompt, an agent, a tool or the policy runs the eval suites. The offline suites need no model and
+# always run. The live suite asks the real model and runs only when the repository has a GEMINI_API_KEY secret;
+# without it the job says it did not run, and no number about the model is claimed.
+on:
+  pull_request:
+    branches: [main, staging, 'pbi/**']
+    paths:
+      - 'apps/api-tasks/src/prompts/**'
+      - 'apps/api-tasks/src/agents/**'
+      - 'apps/api-tasks/src/tools/**'
+      - 'apps/api-tasks/src/policy/**'
+      - 'apps/api-tasks/src/evals/**'
+
+jobs:
+  evals:
+    runs-on: ubuntu-latest
+    env:
+      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+      # The bar a prompt change must clear in the live run (share of questions answered the right way).
+      EVAL_MIN_ACCURACY: '0.7'
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Generate the Prisma client
+        run: pnpm --filter @orbit/api-tasks exec prisma generate
+
+      - name: Offline evals (routing, tools, prompt injection, memory)
+        working-directory: apps/api-tasks
+        env:
+          PRINT_EVAL_REPORT: '1'
+        run: pnpm exec jest src/evals/evals.spec.ts | tee "$GITHUB_STEP_SUMMARY"
+
+      - name: Live evals against the real model
+        if: env.GEMINI_API_KEY != ''
+        working-directory: apps/api-tasks
+        run: pnpm exec jest src/evals/live.spec.ts | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Say that the live evals did not run
+        if: env.GEMINI_API_KEY == ''
+        run: |
+          echo "The live evals did not run, because the repository has no GEMINI_API_KEY secret. Nothing was measured about the model." | tee -a "$GITHUB_STEP_SUMMARY"

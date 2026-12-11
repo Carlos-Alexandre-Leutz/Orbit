@@ -1,5 +1,7 @@
 import { NextResponse } from 'next/server';
 import { bffRequest, messageOf } from './bff';
+import { getT } from './i18n/server';
+import { limited } from './rate-limit';
 import { SESSION_COOKIE, sessionCookieOptions, tokenMaxAge } from './session';
 
 interface SessionBody {
@@ -12,12 +14,20 @@ export async function startSession(
   path: '/auth/login' | '/auth/register',
   request: Request,
 ) {
+  const tooMany = limited(
+    path === '/auth/login' ? 'login' : 'register',
+    request,
+  );
+  if (tooMany) return tooMany;
   const body = (await request.json().catch(() => null)) as Record<
     string,
     unknown
   > | null;
   if (!body) {
-    return NextResponse.json({ message: 'Invalid request' }, { status: 400 });
+    return NextResponse.json(
+      { message: (await getT())('common.error.invalidRequest') },
+      { status: 400 },
+    );
   }
   const result = await bffRequest<SessionBody>(path, { method: 'POST', body });
   if (!result.ok) {

@@ -3,29 +3,51 @@ import { notFound } from 'next/navigation';
 import { PlaceOrderButton } from '@/components/PlaceOrderButton';
 import { requireCustomer } from '@/lib/guard';
 import { getStore } from '@/lib/stores';
-import { getCart } from '@/lib/cart';
+import { getBuyNow, getCart } from '@/lib/cart';
 import { getSavedAddresses } from '@/lib/orders';
 import { formatPrice } from '@/lib/catalog';
+import { getT } from '@/lib/i18n/server';
 
-export const metadata = { title: 'Checkout | Orbit' };
+export async function generateMetadata() {
+  return { title: (await getT())('meta.checkout-orbit') };
+}
+
+const first = (value: string | string[] | undefined) =>
+  (Array.isArray(value) ? value[0] : value) ?? '';
 
 export default async function CheckoutPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ store: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const { store: slug } = await params;
-  await requireCustomer(`/${slug}/checkout`);
+  const query = await searchParams;
+  const t = await getT();
+  // "Buy now" brings the product in the address; the sign-in returns here with it.
+  const buyNowId = first(query.buyNow);
+  const quantityParam = Number.parseInt(first(query.quantity), 10);
+  const quantity =
+    Number.isInteger(quantityParam) && quantityParam >= 1 && quantityParam <= 99
+      ? quantityParam
+      : 1;
+  await requireCustomer(
+    buyNowId
+      ? `/${slug}/checkout?buyNow=${encodeURIComponent(buyNowId)}&quantity=${quantity}`
+      : `/${slug}/checkout`,
+  );
   const store = await getStore(slug);
   if (!store) notFound();
-  const cart = await getCart(store.slug);
   const savedAddresses = await getSavedAddresses();
+  const buyNow = buyNowId ? await getBuyNow(store.slug, buyNowId, quantity) : null;
+  const cart = buyNowId ? buyNow : await getCart(store.slug);
 
   if (!cart) {
     return (
       <main className="mx-auto w-full max-w-4xl flex-1 px-4 py-8">
         <p role="alert" className="text-red-400">
-          Your cart could not be loaded. Try again in a moment.
+          {t('cart.loadError')}
         </p>
       </main>
     );
@@ -34,15 +56,18 @@ export default async function CheckoutPage({
 
   return (
     <main className="mx-auto w-full max-w-4xl flex-1 space-y-6 px-4 py-8">
-      <h1 className="text-2xl font-bold">Checkout at {store.name}</h1>
+      <h1 className="text-2xl font-bold">{t('checkout.title', { name: store.name })}</h1>
+      {buyNowId && (
+        <p className="text-sm text-gray-400">{t('checkout.buyNowNote')}</p>
+      )}
       {lines.length === 0 ? (
         <div className="space-y-3">
-          <p>There is nothing to order: your cart has no available items.</p>
+          <p>{t('checkout.nothing')}</p>
           <Link
             href={`/${store.slug}/cart`}
             className="text-blue-400 hover:underline"
           >
-            Back to the cart
+            {t('checkout.backToCart')}
           </Link>
         </div>
       ) : (
@@ -55,7 +80,9 @@ export default async function CheckoutPage({
               >
                 <span>
                   {line.name}{' '}
-                  <span className="text-gray-400">x {line.quantity}</span>
+                  <span className="text-gray-400">
+                    {t('cart.times', { quantity: line.quantity })}
+                  </span>
                 </span>
                 <span className="font-bold">
                   {formatPrice(line.lineTotalCents)}
@@ -64,17 +91,17 @@ export default async function CheckoutPage({
             ))}
           </ul>
           <p className="flex justify-between text-sm text-gray-400">
-            <span>Items</span>
+            <span>{t('checkout.items')}</span>
             <span>{formatPrice(cart.totalCents)}</span>
           </p>
           <p className="text-sm text-gray-400">
-            Payments run in test mode: no real money moves. You pay on the next
-            page. Stock is reserved when you place the order.
+            {t('checkout.testNotice')}
           </p>
           <PlaceOrderButton
             store={store.slug}
             itemsCents={cart.totalCents}
             savedAddresses={savedAddresses}
+            {...(buyNowId ? { buyNow: { productId: buyNowId, quantity } } : {})}
             rules={{
               shippingFlatCents: store.shippingFlatCents,
               freeShippingOverCents: store.freeShippingOverCents,

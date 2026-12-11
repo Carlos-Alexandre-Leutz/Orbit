@@ -51,4 +51,19 @@ describe('MailService order confirmation', () => {
     );
     expect(formatMoney(5, 'USD')).toBe('0.05 USD');
   });
+
+  it('writes the e-mails in the language of the account', async () => {
+    await service.sendOrderConfirmation('ana@example.com', order, 'pt-BR');
+    await service.sendPasswordReset('ana@example.com', 'tok123', 'pt-BR');
+    const [placed, reset] = mailer.send.mock.calls.map((call) => call[0]);
+    expect(placed!.subject).toBe('Pedido 6f1c1f0e recebido');
+    expect(placed!.text).toContain('Recebemos o seu pedido');
+    expect(reset!.subject).toBe('Recuperação de senha');
+  });
+
+  it('writes in English when no language is given', async () => {
+    await service.sendPasswordReset('ana@example.com', 'tok123');
+    const { subject } = mailer.send.mock.calls[0][0] as { subject: string };
+    expect(subject).toBe('Password reset');
+  });
 });

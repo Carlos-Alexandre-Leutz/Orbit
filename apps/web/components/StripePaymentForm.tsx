@@ -1,14 +1,20 @@
 'use client';
 
+import { ErrorAlert } from '@/components/AlertProvider';
+import { errorMessage } from '@/lib/error-messages';
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
+import { useT } from './I18nProvider';
 
 /** The little of Stripe.js this form uses. Stripe.js is loaded from Stripe's own address, as Stripe requires. */
 interface StripeElement {
   mount(target: HTMLElement): void;
   unmount(): void;
   destroy(): void;
-  on(event: 'change', handler: (e: { error?: { message: string } }) => void): void;
+  on(
+    event: 'change',
+    handler: (e: { error?: { message: string } }) => void,
+  ): void;
 }
 interface StripeJs {
   elements(): { create(type: 'card', options: object): StripeElement };
@@ -62,6 +68,7 @@ export function StripePaymentForm({
   totalLabel: string;
 }) {
   const router = useRouter();
+  const t = useT();
   const testMode = publishableKey.startsWith('pk_test_');
   const mount = useRef<HTMLDivElement>(null);
   const stripe = useRef<StripeJs | null>(null);
@@ -87,13 +94,13 @@ export function StripePaymentForm({
         card.current = element;
         setReady(true);
       })
-      .catch(() => setError('The payment form could not be loaded. Reload.'));
+      .catch(() => setError(t('payment.loadError')));
     return () => {
       cancelled = true;
       element?.destroy();
       card.current = null;
     };
-  }, [publishableKey]);
+  }, [publishableKey, t]);
 
   async function pay(event: React.FormEvent) {
     event.preventDefault();
@@ -106,7 +113,7 @@ export function StripePaymentForm({
       billing_details: { name: name.trim() },
     });
     if (!created.paymentMethod) {
-      setError(created.error?.message ?? 'Check the card details.');
+      setError(created.error?.message ?? t('payment.checkCard'));
       setBusy(false);
       return;
     }
@@ -125,10 +132,10 @@ export function StripePaymentForm({
         message?: string;
       } | null;
       setError(
-        data?.message ?? 'The payment did not go through. Try another card.',
+        errorMessage(data, t('payment.failed'), t),
       );
     } catch {
-      setError('The server is not reachable. Try again.');
+      setError(t('common.error.unreachable'));
     }
     setBusy(false);
   }
@@ -140,13 +147,11 @@ export function StripePaymentForm({
     >
       {testMode && (
         <p className="rounded bg-amber-900/40 p-3 text-sm text-amber-200">
-          Test mode: no real money moves. Use the card 4242 4242 4242 4242, any
-          future date and any 3 digits. To see a decline, use 4000 0000 0000
-          0002.
+          {t('payment.stripeTestNotice')}
         </p>
       )}
       <label className="block space-y-1 text-sm">
-        Name on the card
+        {t('payment.nameOnCard')}
         <input
           className="w-full rounded border border-gray-500 bg-transparent p-2"
           value={name}
@@ -157,23 +162,23 @@ export function StripePaymentForm({
         />
       </label>
       <div className="space-y-1 text-sm">
-        <p>Card</p>
+        <p>{t('payment.card')}</p>
         <div
           ref={mount}
           className="rounded border border-gray-500 bg-white p-3"
         />
       </div>
-      {error && (
-        <p role="alert" className="text-sm text-red-400">
-          {error}
-        </p>
-      )}
+      <ErrorAlert error={error} />
       <button
         type="submit"
         disabled={busy || !ready}
         className="w-full rounded bg-blue-600 px-4 py-2 font-semibold text-white hover:bg-blue-700 disabled:opacity-60"
       >
-        {busy ? 'Paying...' : `Pay ${totalLabel}${testMode ? ' (test)' : ''}`}
+        {busy
+          ? t('payment.paying')
+          : t(testMode ? 'payment.payTest' : 'payment.pay', {
+              total: totalLabel ?? '',
+            })}
       </button>
     </form>
   );

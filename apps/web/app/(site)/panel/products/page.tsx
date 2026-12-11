@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { sessionToken } from '@/lib/auth';
 import { bffRequest, messageOf } from '@/lib/bff';
 import {
   catalogHref,
@@ -9,8 +10,11 @@ import {
 } from '@/lib/catalog';
 import { requireSeller } from '@/lib/guard';
 import { LOW_STOCK } from '@/components/ProductCard';
+import { getT } from '@/lib/i18n/server';
 
-export const metadata = { title: 'Manage products | Orbit Supply Co.' };
+export async function generateMetadata() {
+  return { title: (await getT())('meta.manage-products-orbit-supply-co') };
+}
 const PAGE_SIZE = 20;
 
 export default async function SellerProductsPage({
@@ -18,12 +22,12 @@ export default async function SellerProductsPage({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  const user = await requireSeller('/panel/products');
+  const [, t] = await Promise.all([requireSeller('/panel/products'), getT()]);
   const params = parseCatalogParams(await searchParams);
-  const result = await bffRequest<ProductPage>('/products', {
+  const result = await bffRequest<ProductPage>('/products/mine', {
+    // The seller's own store, drafts included: the API reads the store from the session.
+    token: await sessionToken(),
     query: {
-      // A seller manages their own store only ("-" is never a link, so a seller without a store sees nothing).
-      store: user.store?.slug ?? '-',
       q: params.q,
       sort: params.sort,
       page: String(params.page),
@@ -35,12 +39,12 @@ export default async function SellerProductsPage({
   return (
     <main className="mx-auto w-full max-w-6xl flex-1 space-y-6 px-4 py-8">
       <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-bold">Manage products</h1>
+        <h1 className="text-2xl font-bold">{t('panel.products.title')}</h1>
         <Link
           href="/panel/products/new"
           className="rounded bg-green-600 px-4 py-2 text-white hover:bg-green-700"
         >
-          New product
+          {t('panel.products.new')}
         </Link>
       </div>
 
@@ -53,34 +57,38 @@ export default async function SellerProductsPage({
         <input
           name="q"
           defaultValue={params.q}
-          aria-label="Search products"
-          placeholder="Name, description or SKU"
+          aria-label={t('header.searchLabel')}
+          placeholder={t('panel.products.searchPlaceholder')}
           className="w-64 rounded border border-gray-500 bg-transparent p-2"
         />
         <button
           type="submit"
           className="rounded bg-blue-600 px-4 py-2 text-white hover:bg-blue-700"
         >
-          Search
+          {t('panel.products.search')}
         </button>
       </form>
 
       {!result.ok ? (
         <p role="alert" className="text-red-400">
-          {messageOf(result.data, 'The products could not be loaded.')}
+          {messageOf(result.data, t('panel.products.loadError'))}
         </p>
       ) : result.data.items.length === 0 ? (
-        <p>No products found.</p>
+        <p>{t('panel.products.none')}</p>
       ) : (
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
             <thead className="border-b border-gray-700 text-gray-400">
               <tr>
-                <th className="py-2 pr-4">SKU</th>
-                <th className="py-2 pr-4">Name</th>
-                <th className="py-2 pr-4">Category</th>
-                <th className="py-2 pr-4 text-right">Price</th>
-                <th className="py-2 pr-4 text-right">Stock</th>
+                <th className="py-2 pr-4">{t('panel.products.sku')}</th>
+                <th className="py-2 pr-4">{t('panel.products.name')}</th>
+                <th className="py-2 pr-4">{t('panel.products.category')}</th>
+                <th className="py-2 pr-4 text-right">
+                  {t('panel.products.price')}
+                </th>
+                <th className="py-2 pr-4 text-right">
+                  {t('panel.products.stock')}
+                </th>
                 <th className="py-2" />
               </tr>
             </thead>
@@ -104,9 +112,9 @@ export default async function SellerProductsPage({
                   >
                     {p.stock}
                     {p.stock === 0
-                      ? ' (sold out)'
+                      ? t('panel.products.soldOut')
                       : p.stock <= LOW_STOCK
-                        ? ' (low)'
+                        ? t('panel.products.low')
                         : ''}
                   </td>
                   <td className="py-2 text-right">
@@ -114,7 +122,7 @@ export default async function SellerProductsPage({
                       href={`/panel/products/${p.id}/edit`}
                       className="text-blue-400 hover:underline"
                     >
-                      Edit
+                      {t('panel.products.edit')}
                     </Link>
                   </td>
                 </tr>
@@ -126,7 +134,7 @@ export default async function SellerProductsPage({
 
       {pages > 1 && (
         <nav
-          aria-label="Pages"
+          aria-label={t('store.pages')}
           className="flex items-center justify-between text-sm"
         >
           {params.page > 1 ? (
@@ -138,14 +146,12 @@ export default async function SellerProductsPage({
               )}
               className="hover:underline"
             >
-              Previous
+              {t('store.previous')}
             </Link>
           ) : (
             <span />
           )}
-          <span>
-            Page {params.page} of {pages}
-          </span>
+          <span>{t('store.pageOf', { page: params.page, pages })}</span>
           {params.page < pages ? (
             <Link
               href={catalogHref(
@@ -155,7 +161,7 @@ export default async function SellerProductsPage({
               )}
               className="hover:underline"
             >
-              Next
+              {t('store.next')}
             </Link>
           ) : (
             <span />

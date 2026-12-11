@@ -26,7 +26,7 @@ describe('OrdersService', () => {
   const tx = {
     $queryRaw: jest.fn(),
     cartItem: { findMany: jest.fn(), deleteMany: jest.fn() },
-    product: { updateMany: jest.fn(), update: jest.fn() },
+    product: { updateMany: jest.fn(), update: jest.fn(), findFirst: jest.fn() },
     order: { create: jest.fn(), updateMany: jest.fn() },
     store: { findUniqueOrThrow: jest.fn() },
   };
@@ -63,6 +63,7 @@ describe('OrdersService', () => {
     prisma.user.findUnique.mockResolvedValue({
       email: 'ana@example.com',
       isAnonymous: false,
+      language: 'pt-BR',
     });
     mail.sendOrderConfirmation.mockResolvedValue(undefined);
     tx.store.findUniqueOrThrow.mockResolvedValue({
@@ -84,6 +85,99 @@ describe('OrdersService', () => {
         items: data.items.create,
       }),
     );
+  });
+
+  describe('createBuyNow', () => {
+    const item = { productId: 'p1', quantity: 2 };
+
+    it('orders only that product, takes its stock and never touches the cart', async () => {
+      tx.product.findFirst.mockResolvedValue(product());
+      const order = await service.createBuyNow(
+        'u1',
+        's1',
+        item,
+        undefined,
+        'SHIPPING',
+        ADDRESS,
+      );
+      expect(order).toMatchObject({ totalCents: 3490 * 2 });
+      expect(tx.product.findFirst).toHaveBeenCalledWith({
+        where: { id: 'p1', storeId: 's1' },
+      });
+      expect(tx.product.updateMany).toHaveBeenCalledWith({
+        where: { id: 'p1', active: true, stock: { gte: 2 } },
+        data: { stock: { decrement: 2 } },
+      });
+      // The cart is neither locked, nor read, nor emptied.
+      expect(prisma.cart.findUnique).not.toHaveBeenCalled();
+      expect(tx.$queryRaw).not.toHaveBeenCalled();
+      expect(tx.cartItem.findMany).not.toHaveBeenCalled();
+      expect(tx.cartItem.deleteMany).not.toHaveBeenCalled();
+    });
+
+    it('answers "not available" for a product of another store or one that is gone', async () => {
+      tx.product.findFirst.mockResolvedValue(null);
+      expect(
+        await code(
+          service.createBuyNow(
+            'u1',
+            's1',
+            item,
+            undefined,
+            'SHIPPING',
+            ADDRESS,
+          ),
+        ),
+      ).toMatchObject({ code: 'UNAVAILABLE' });
+      expect(tx.order.create).not.toHaveBeenCalled();
+    });
+
+    it('refuses when there is not enough stock, and keeps nothing', async () => {
+      tx.product.findFirst.mockResolvedValue(product());
+      tx.product.updateMany.mockResolvedValue({ count: 0 });
+      expect(
+        await code(
+          service.createBuyNow(
+            'u1',
+            's1',
+            item,
+            undefined,
+            'SHIPPING',
+            ADDRESS,
+          ),
+        ),
+      ).toMatchObject({ code: 'NOT_ENOUGH_STOCK' });
+      expect(tx.order.create).not.toHaveBeenCalled();
+    });
+
+    it('returns the order a retry with the same key already created', async () => {
+      prisma.order.findUnique.mockResolvedValue({
+        id: 'o9',
+        status: 'PENDING_PAYMENT',
+        currency: 'USD',
+        totalCents: 1,
+        items: [],
+      });
+      const order = await service.createBuyNow(
+        'u1',
+        's1',
+        item,
+        'key-12345678',
+        'SHIPPING',
+        ADDRESS,
+      );
+      expect(order).toMatchObject({ id: 'o9' });
+      expect(tx.product.findFirst).not.toHaveBeenCalled();
+    });
+
+    it('still needs an address for a shipped order', async () => {
+      tx.product.findFirst.mockResolvedValue(product());
+      expect(
+        await code(
+          service.createBuyNow('u1', 's1', item, undefined, 'SHIPPING'),
+        ),
+      ).toMatchObject({ code: 'ADDRESS_REQUIRED' });
+    });
   });
 
   describe('createFromCart', () => {
@@ -345,6 +439,7 @@ describe('OrdersService', () => {
       expect(mail.sendOrderConfirmation).toHaveBeenCalledWith(
         'ana@example.com',
         expect.objectContaining({ id: order.id }),
+        'pt-BR',
       );
     });
 
@@ -512,6 +607,30 @@ describe('OrdersService', () => {
       expect(error.getStatus()).toBe(502);
       expect(error.getResponse()).toMatchObject({ code: 'REFUND_FAILED' });
       expect(tx.product.update).toHaveBeenCalledTimes(2);
+    });
+  });
+
+  describe('expiring unpaid orders', () => {
+    it('cancels each stale order as its own customer and skips one that cannot be cancelled', async () => {
+      const olderThan = new Date('2026-12-01T00:00:00Z');
+      prisma.order.findMany.mockResolvedValue([
+        { id: 'o1', userId: 'u1' },
+        { id: 'o2', userId: 'u2' },
+      ]);
+      const cancel = jest
+        .spyOn(service, 'cancel')
+        .mockRejectedValueOnce(new Error('the order changed'))
+        .mockResolvedValueOnce({} as never);
+
+      await expect(service.expireUnpaid(olderThan)).resolves.toBe(1);
+
+      expect(prisma.order.findMany.mock.calls[0][0].where).toEqual({
+        status: 'PENDING_PAYMENT',
+        createdAt: { lt: olderThan },
+      });
+      expect(cancel).toHaveBeenCalledWith('o1', { id: 'u1', role: 'CUSTOMER' });
+      expect(cancel).toHaveBeenCalledWith('o2', { id: 'u2', role: 'CUSTOMER' });
+      cancel.mockRestore();
     });
   });
 });

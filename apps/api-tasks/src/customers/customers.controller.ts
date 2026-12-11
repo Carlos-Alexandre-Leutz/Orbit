@@ -10,14 +10,19 @@ import {
 } from '@nestjs/common';
 import type { AuthenticatedRequest } from '../auth/authenticated-user';
 import { Auth } from '../auth/roles.decorator';
+import { ConversationMemory } from '../memory/conversation-memory';
 import { ConsentDto } from './dto/consent.dto';
+import { PreferencesDto } from './dto/preferences.dto';
 import { CustomersService } from './customers.service';
 
 /** The shopping account of the logged-in user (a seller shops too), valid in every store. */
 @Controller('account')
 @Auth('CUSTOMER', 'SELLER')
 export class AccountController {
-  constructor(private readonly customers: CustomersService) {}
+  constructor(
+    private readonly customers: CustomersService,
+    private readonly memory: ConversationMemory,
+  ) {}
 
   @Get('stores')
   stores(@Req() request: AuthenticatedRequest) {
@@ -37,10 +42,25 @@ export class AccountController {
     );
   }
 
+  @Get('preferences')
+  preferences(@Req() request: AuthenticatedRequest) {
+    return this.customers.preferencesOf(request.user.id);
+  }
+
+  @Patch('preferences')
+  setPreferences(
+    @Req() request: AuthenticatedRequest,
+    @Body() body: PreferencesDto,
+  ) {
+    return this.customers.setPersonalize(request.user.id, body.personalize);
+  }
+
   @Delete()
   @HttpCode(204)
   async remove(@Req() request: AuthenticatedRequest) {
     await this.customers.deleteAccount(request.user.id);
+    // The chats go with the account; a failure here must not undo the deletion.
+    await this.memory.deleteAllOf(request.user.id).catch(() => undefined);
   }
 }
 

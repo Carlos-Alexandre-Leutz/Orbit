@@ -2,15 +2,20 @@
 
 import { useState } from 'react';
 import { imageSrc } from '@/lib/images';
+import type { Translator } from '@/lib/i18n/translate';
+import { useT } from './I18nProvider';
 
 /** A visible button for the file chooser: the browser's own one is invisible on the dark panel. */
 const PICK_BUTTON =
   'inline-block cursor-pointer rounded border border-gray-500 px-3 py-1.5 text-sm hover:bg-gray-800 focus-within:ring-2 focus-within:ring-blue-500';
 
 /** Sends one picture to the site, which stores it for the seller's store, and returns its id. */
-async function upload(file: File): Promise<{ id?: string; error?: string }> {
+async function upload(
+  t: Translator,
+  file: File,
+): Promise<{ id?: string; error?: string }> {
   if (file.size > 2 * 1024 * 1024) {
-    return { error: 'The picture must be 2 MB or smaller.' };
+    return { error: t('image.tooBig') };
   }
   try {
     const response = await fetch('/api/uploads', {
@@ -23,9 +28,9 @@ async function upload(file: File): Promise<{ id?: string; error?: string }> {
       message?: string;
     } | null;
     if (response.ok && data?.id) return { id: data.id };
-    return { error: data?.message ?? 'The picture could not be uploaded.' };
+    return { error: data?.message ?? t('image.uploadFailed') };
   } catch {
-    return { error: 'The server is not reachable. Try again.' };
+    return { error: t('common.error.unreachable') };
   }
 }
 
@@ -41,6 +46,7 @@ export function SingleImageField({
   value: string | null;
   onChange: (id: string | null) => void;
 }) {
+  const t = useT();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -48,10 +54,10 @@ export function SingleImageField({
     if (!file) return;
     setBusy(true);
     setError(null);
-    const result = await upload(file);
+    const result = await upload(t, file);
     setBusy(false);
     if (result.id) onChange(result.id);
-    else setError(result.error ?? 'Upload failed.');
+    else setError(result.error ?? t('image.failed'));
   }
 
   return (
@@ -68,12 +74,16 @@ export function SingleImageField({
       )}
       <div className="flex items-center gap-3">
         <label className={PICK_BUTTON}>
-          {busy ? 'Uploading...' : value ? 'Change image' : 'Choose image'}
+          {busy
+            ? t('image.uploading')
+            : value
+              ? t('image.change')
+              : t('image.choose')}
           <input
             type="file"
             className="sr-only"
             accept="image/png,image/jpeg,image/webp"
-            aria-label={`${label} file`}
+            aria-label={t('image.fileLabel', { label })}
             disabled={busy}
             onChange={(e) => void pick(e.target.files?.[0])}
           />
@@ -84,7 +94,7 @@ export function SingleImageField({
             onClick={() => onChange(null)}
             className="text-red-400 hover:underline"
           >
-            Remove
+            {t('form.remove')}
           </button>
         )}
       </div>
@@ -102,11 +112,11 @@ export function GalleryField({
   value,
   onChange,
   max = 6,
-  label = 'Pictures (the first one is the cover)',
+  label: labelProp,
   hint,
-  itemName = 'Product picture',
-  limitText = `A product has at most ${max} pictures.`,
-  addText = 'Add pictures',
+  itemName: itemNameProp,
+  limitText: limitTextProp,
+  addText: addTextProp,
 }: {
   value: string[];
   onChange: (ids: string[]) => void;
@@ -117,6 +127,11 @@ export function GalleryField({
   limitText?: string;
   addText?: string;
 }) {
+  const t = useT();
+  const label = labelProp ?? t('image.galleryLabel');
+  const itemName = itemNameProp ?? t('image.productPicture');
+  const limitText = limitTextProp ?? t('image.limit', { max });
+  const addText = addTextProp ?? t('image.add');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -130,9 +145,9 @@ export function GalleryField({
         setError(limitText);
         break;
       }
-      const result = await upload(file);
+      const result = await upload(t, file);
       if (result.id) ids.push(result.id);
-      else setError(result.error ?? 'Upload failed.');
+      else setError(result.error ?? t('image.failed'));
     }
     setBusy(false);
     onChange(ids);
@@ -156,14 +171,14 @@ export function GalleryField({
               onClick={() => onChange(value.filter((other) => other !== id))}
               className="block text-xs text-red-400 hover:underline"
             >
-              Remove
+              {t('form.remove')}
             </button>
           </li>
         ))}
       </ul>
       {value.length < max && (
         <label className={PICK_BUTTON}>
-          {busy ? 'Uploading...' : addText}
+          {busy ? t('image.uploading') : addText}
           <input
             type="file"
             multiple

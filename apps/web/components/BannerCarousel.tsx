@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { imageSrc } from '@/lib/images';
+import { useT } from './I18nProvider';
 
 const SECONDS_PER_BANNER = 5;
 
@@ -15,6 +16,7 @@ export function BannerCarousel({
   alt: string;
   aspect: string;
 }) {
+  const t = useT();
   const [index, setIndex] = useState(0);
   const [paused, setPaused] = useState(false);
   const count = ids.length;
@@ -70,7 +72,7 @@ export function BannerCarousel({
       </div>
       <button
         type="button"
-        aria-label="Previous banner"
+        aria-label={t('carousel.previous')}
         onClick={() => go(current - 1)}
         className={`${arrow} left-2`}
       >
@@ -78,7 +80,7 @@ export function BannerCarousel({
       </button>
       <button
         type="button"
-        aria-label="Next banner"
+        aria-label={t('carousel.next')}
         onClick={() => go(current + 1)}
         className={`${arrow} right-2`}
       >
@@ -89,7 +91,7 @@ export function BannerCarousel({
           <button
             key={id}
             type="button"
-            aria-label={`Show banner ${position + 1} of ${count}`}
+            aria-label={t('carousel.show', { number: position + 1, count })}
             aria-current={position === current}
             onClick={() => go(position)}
             className={`h-2.5 w-2.5 rounded-full border border-white ${position === current ? 'bg-white' : 'bg-white/30'}`}
